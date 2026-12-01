@@ -12,11 +12,19 @@
   "reddit": [
     {
       "name": "My profile",
-      "subreddit": "u_Jazzlike-Grand-2361",
+      "profile": "Jazzlike-Grand-2361",
       "strip_hashtags": true,
       "templates": {
         "short": "New YouTube Shorts 📲 {title}",
         "video": "New Video On My Channel 🎬 {title}"
+      }
+    },
+    {
+      "name": "Pick a subreddit",
+      "strip_hashtags": true,
+      "templates": {
+        "short": "{title}",
+        "video": "{title}"
       }
     }
   ]

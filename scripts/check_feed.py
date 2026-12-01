@@ -47,7 +47,7 @@ def load_json(path, default):
 
 def save_json(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
 def parse_feed(xml_text):
@@ -100,13 +100,19 @@ def build_drafts(video, kind, cfg):
     for dest in cfg["reddit"]:
         title = strip_hashtags(video["title"]) if dest.get("strip_hashtags") else video["title"]
         reddit_title = dest["templates"][kind].format(title=title)[:300]
+        if dest.get("profile"):
+            path, button = f"user/{dest['profile']}/submit/", "Post to profile"
+        elif dest.get("subreddit"):
+            path, button = f"r/{dest['subreddit']}/submit/", f"Post to r/{dest['subreddit']}"
+        else:
+            path, button = "submit/", "Choose subreddit"
+        query = urllib.parse.urlencode({"type": "LINK", "url": link, "title": reddit_title}, quote_via=urllib.parse.quote)
         reddit.append({
             "name": dest["name"],
-            "subreddit": dest["subreddit"],
             "title": reddit_title,
             "url": link,
-            "submit_url": f"https://www.reddit.com/r/{dest['subreddit']}/submit?"
-            + urllib.parse.urlencode({"type": "link", "url": link, "title": reddit_title}, quote_via=urllib.parse.quote),
+            "submit_url": f"https://www.reddit.com/{path}?{query}",
+            "button": button,
         })
     return {
         "id": video["id"],

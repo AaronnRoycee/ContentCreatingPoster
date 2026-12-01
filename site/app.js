@@ -32,12 +32,12 @@ function targets(d) {
   return [
     { key: `${d.id}:x`, label: "X", preview: d.x.text, open: d.x.intent_url, cls: "x", openLabel: "Post to X", copies: [["Copy", d.x.text]] },
     ...d.reddit.map((r) => ({
-      key: `${d.id}:reddit:${r.subreddit}`,
+      key: `${d.id}:reddit:${r.name}`,
       label: `Reddit · ${r.name}`,
       preview: `${r.title}\n${r.url}`,
       open: r.submit_url,
       cls: "reddit",
-      openLabel: "Post to Reddit",
+      openLabel: r.button,
       copies: [["Copy title", r.title], ["Copy link", r.url]],
     })),
   ];
