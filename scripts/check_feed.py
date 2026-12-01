@@ -101,11 +101,11 @@ def build_drafts(video, kind, cfg):
         title = strip_hashtags(video["title"]) if dest.get("strip_hashtags") else video["title"]
         reddit_title = dest["templates"][kind].format(title=title)[:300]
         if dest.get("profile"):
-            path, button = f"user/{dest['profile']}/submit/", "Post to profile"
+            path, button, hint = "submit/", "Post to profile", f"Pick u/{dest['profile']} (your profile) as the community."
         elif dest.get("subreddit"):
-            path, button = f"r/{dest['subreddit']}/submit/", f"Post to r/{dest['subreddit']}"
+            path, button, hint = f"r/{dest['subreddit']}/submit/", f"Post to r/{dest['subreddit']}", ""
         else:
-            path, button = "submit/", "Choose subreddit"
+            path, button, hint = "submit/", "Choose subreddit", ""
         query = urllib.parse.urlencode({"type": "LINK", "url": link, "title": reddit_title}, quote_via=urllib.parse.quote)
         reddit.append({
             "name": dest["name"],
@@ -113,6 +113,7 @@ def build_drafts(video, kind, cfg):
             "url": link,
             "submit_url": f"https://www.reddit.com/{path}?{query}",
             "button": button,
+            "hint": hint,
         })
     return {
         "id": video["id"],

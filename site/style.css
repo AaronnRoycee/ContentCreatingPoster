@@ -28,3 +28,4 @@ pre { margin:0; white-space:pre-wrap; word-break:break-word; font-family:inherit
 .btn.done-btn { background:transparent; border:1px solid #444; color:var(--muted); }
 #toast { position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%);
   background:#fff; color:#000; padding:10px 16px; border-radius:999px; font-weight:600; }
+.hint { color:#fbbf24; font-size:13px; }

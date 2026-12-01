@@ -38,6 +38,7 @@ function targets(d) {
       open: r.submit_url,
       cls: "reddit",
       openLabel: r.button,
+      hint: r.hint,
       copies: [["Copy title", r.title], ["Copy link", r.url]],
     })),
   ];
@@ -62,6 +63,7 @@ function render() {
             <section class="target">
               <h3>${esc(t.label)} ${done.has(t.key) ? '<span class="ok">✓ Done</span>' : ""}</h3>
               <pre>${esc(t.preview)}</pre>
+              ${t.hint ? `<div class="hint">${esc(t.hint)}</div>` : ""}
               <div class="row">
                 <a class="btn ${t.cls}" href="${esc(t.open)}" target="_blank" rel="noopener">${t.openLabel}</a>
                 ${t.copies.map(([l, v]) => `<button class="btn" data-copy="${esc(v)}">${l}</button>`).join("")}
