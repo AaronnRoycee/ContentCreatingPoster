@@ -101,7 +101,6 @@ def build_drafts(video, kind, cfg):
         title = strip_hashtags(video["title"]) if dest.get("strip_hashtags") else video["title"]
         reddit_title = dest["templates"][kind].format(title=title)[:300]
         if dest.get("profile"):
-            # Capital "U" keeps the Reddit iOS app from claiming the link, so Safari opens the real profile submit page.
             path, button, hint = f"User/{dest['profile']}/submit/", "Post to profile", "Opens in Safari (log in to Reddit there once)."
         elif dest.get("subreddit"):
             path, button, hint = f"r/{dest['subreddit']}/submit/", f"Post to r/{dest['subreddit']}", ""
