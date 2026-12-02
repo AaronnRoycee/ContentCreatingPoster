@@ -84,24 +84,68 @@ def strip_hashtags(title):
     return re.sub(r"\s+", " ", re.sub(r"#[\w-]+", "", title)).strip()
 
 
-def fit_x(template, title, link):
-    budget = X_LIMIT - X_URL_WEIGHT - x_weight(template.replace("{title}", "").replace("{link}", ""))
+def detect_game(title, cfg):
+    lower = title.lower()
+    return next((g for g in cfg.get("games", []) if any(m in lower for m in g["match"])), None)
+
+
+def x_hashtags(title, game, cfg):
+    skip = {h.lower() for h in cfg["x"].get("fallback_skip_hashtags", [])}
+    main = game["hashtag"] if game else next((h for h in re.findall(r"#[\w-]+", title) if h.lower() not in skip), None)
+    tags = []
+    for tag in ([main] if main else []) + cfg["x"].get("always_hashtags", []):
+        if tag.lower() not in {t.lower() for t in tags}:
+            tags.append(tag)
+    return " ".join(tags)
+
+
+def fit_x(template, title, hashtags, link, reserve=0):
+    fixed = template.replace("{title}", "").replace("{link}", "").replace("{hashtags}", hashtags)
+    budget = X_LIMIT - X_URL_WEIGHT - x_weight(fixed) - reserve
     if x_weight(title) > budget:
         while title and x_weight(title + "…") > budget:
             title = title[:-1]
         title = title.rstrip() + "…"
-    return template.format(title=title, link=link)
+    return template.format(title=title, hashtags=hashtags, link=link)
+
+
+def intent_url(text):
+    return "https://x.com/intent/post?" + urllib.parse.urlencode({"text": text}, quote_via=urllib.parse.quote)
+
+
+def reddit_destinations(game, cfg):
+    profiles = [d for d in cfg["reddit"] if d.get("profile")]
+    others = [d for d in cfg["reddit"] if not d.get("profile")]
+    game_subs = [
+        {"name": f"r/{sub}", "game_subreddit": sub, "strip_hashtags": True, "templates": {"short": "{title}", "video": "{title}"}}
+        for sub in (game["subreddits"] if game else [])
+    ]
+    return profiles + game_subs + others
 
 
 def build_drafts(video, kind, cfg):
     link = f"https://youtube.com/shorts/{video['id']}" if kind == "short" else f"https://youtu.be/{video['id']}"
-    x_text = fit_x(cfg["x"]["templates"][kind], video["title"], link)
+    game = detect_game(video["title"], cfg)
+    template = cfg["x"]["templates"][kind]
+    hashtags = x_hashtags(video["title"], game, cfg)
+    clean = strip_hashtags(video["title"])
+    mention = game.get("x_handle") if game else None
+    x_text = fit_x(template, clean, hashtags, link, reserve=x_weight(f" @{mention}") if mention else 0)
+    x = {"text": x_text, "intent_url": intent_url(x_text), "mention": mention}
+    if mention:
+        tagged = x_text.replace(f" {hashtags}\n", f" {hashtags} @{mention}\n", 1) if hashtags else x_text.replace("\n", f" @{mention}\n", 1)
+        x.update({"text_tagged": tagged, "intent_url_tagged": intent_url(tagged)})
     reddit = []
-    for dest in cfg["reddit"]:
+    for dest in reddit_destinations(game, cfg):
         title = strip_hashtags(video["title"]) if dest.get("strip_hashtags") else video["title"]
         reddit_title = dest["templates"][kind].format(title=title)[:300]
+        rules_url = ""
         if dest.get("profile"):
             path, button, hint = f"User/{dest['profile']}/submit/", "Post to profile", "Opens in Safari (log in to Reddit there once)."
+        elif dest.get("game_subreddit"):
+            sub = dest["game_subreddit"]
+            path, button, hint = "submit/", f"Post to r/{sub}", f"Pick r/{sub} as the community. Check its rules first; some only allow uploaded video, not YouTube links."
+            rules_url = f"https://www.reddit.com/r/{sub}/about/rules"
         elif dest.get("subreddit"):
             path, button, hint = f"r/{dest['subreddit']}/submit/", f"Post to r/{dest['subreddit']}", ""
         else:
@@ -114,15 +158,17 @@ def build_drafts(video, kind, cfg):
             "submit_url": f"https://www.reddit.com/{path}?{query}",
             "button": button,
             "hint": hint,
+            "rules_url": rules_url,
         })
     return {
         "id": video["id"],
         "kind": kind,
         "title": video["title"],
+        "game": game["name"] if game else None,
         "published": video["published"],
         "link": link,
         "thumbnail": f"https://i.ytimg.com/vi/{video['id']}/hqdefault.jpg",
-        "x": {"text": x_text, "intent_url": "https://x.com/intent/post?" + urllib.parse.urlencode({"text": x_text}, quote_via=urllib.parse.quote)},
+        "x": x,
         "reddit": reddit,
     }
 

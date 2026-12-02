@@ -5,9 +5,18 @@
   "x": {
     "handle": "royceekeanuu",
     "templates": {
-      "short": "New YouTube Shorts 📲 {title}\n{link}",
-      "video": "New Video On My Channel 🎬 {title}\n{link}"
-    }
+      "short": "New YouTube Shorts 📲 {title} {hashtags}\n{link}",
+      "video": "New Video On My Channel 🎬 {title} {hashtags}\n{link}"
+    },
+    "always_hashtags": [
+      "#TiltShift"
+    ],
+    "fallback_skip_hashtags": [
+      "#tiltshift",
+      "#gaming",
+      "#gameplay",
+      "#shorts"
+    ]
   },
   "reddit": [
     {
@@ -26,6 +35,57 @@
         "short": "{title}",
         "video": "{title}"
       }
+    }
+  ],
+  "games": [
+    {
+      "name": "HumanitZ",
+      "match": [
+        "humanitz"
+      ],
+      "hashtag": "#HumanitZ",
+      "x_handle": "humanitzgame",
+      "subreddits": [
+        "HumanitZ"
+      ]
+    },
+    {
+      "name": "ARC Raiders",
+      "match": [
+        "arc raiders",
+        "arcraiders"
+      ],
+      "hashtag": "#ARCRaiders",
+      "x_handle": "ARCRaidersGame",
+      "subreddits": [
+        "ArcRaiders"
+      ]
+    },
+    {
+      "name": "GTA 6",
+      "match": [
+        "gta 6",
+        "gta6",
+        "gta vi",
+        "gtavi"
+      ],
+      "hashtag": "#GTA6",
+      "x_handle": "RockstarGames",
+      "subreddits": [
+        "GTA6"
+      ]
+    },
+    {
+      "name": "Battlefield 6",
+      "match": [
+        "battlefield 6",
+        "battlefield6"
+      ],
+      "hashtag": "#Battlefield6",
+      "x_handle": "Battlefield",
+      "subreddits": [
+        "Battlefield6"
+      ]
     }
   ]
 }

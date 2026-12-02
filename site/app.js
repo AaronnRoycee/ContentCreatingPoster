@@ -1,6 +1,7 @@
 const DONE_KEY = "rk-poster-done";
 const done = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || "[]"));
 const saveDone = () => localStorage.setItem(DONE_KEY, JSON.stringify([...done]));
+const tagOn = new Set();
 const list = document.getElementById("list");
 const showDone = document.getElementById("showDone");
 let data = { drafts: [], timezone: "America/Chicago" };
@@ -28,9 +29,24 @@ async function copy(text) {
   toast("Copied");
 }
 
+function xTarget(d) {
+  const tagged = d.x.mention && tagOn.has(d.id);
+  const text = tagged ? d.x.text_tagged : d.x.text;
+  return {
+    key: `${d.id}:x`,
+    label: "X",
+    preview: text,
+    open: tagged ? d.x.intent_url_tagged : d.x.intent_url,
+    cls: "x",
+    openLabel: "Post to X",
+    copies: [["Copy", text]],
+    toggle: d.x.mention ? { id: d.id, on: tagged, label: `Tag @${d.x.mention}` } : null,
+  };
+}
+
 function targets(d) {
   return [
-    { key: `${d.id}:x`, label: "X", preview: d.x.text, open: d.x.intent_url, cls: "x", openLabel: "Post to X", copies: [["Copy", d.x.text]] },
+    xTarget(d),
     ...d.reddit.map((r) => ({
       key: `${d.id}:reddit:${r.name}`,
       label: `Reddit · ${r.name}`,
@@ -39,6 +55,7 @@ function targets(d) {
       cls: "reddit",
       openLabel: r.button,
       hint: r.hint,
+      rules: r.rules_url,
       copies: [["Copy title", r.title], ["Copy link", r.url]],
     })),
   ];
@@ -58,12 +75,13 @@ function render() {
           <span class="badge">${d.kind === "short" ? "SHORTS" : "VIDEO"}</span>
         </a>
         <div class="body">
-          <div><div class="title">${esc(d.title)}</div><div class="meta">${fmt.format(new Date(d.published))}</div></div>
+          <div><div class="title">${esc(d.title)}</div><div class="meta">${d.game ? `${esc(d.game)} · ` : ""}${fmt.format(new Date(d.published))}</div></div>
           ${ts.map((t) => `
             <section class="target">
               <h3>${esc(t.label)} ${done.has(t.key) ? '<span class="ok">✓ Done</span>' : ""}</h3>
               <pre>${esc(t.preview)}</pre>
-              ${t.hint ? `<div class="hint">${esc(t.hint)}</div>` : ""}
+              ${t.toggle ? `<label class="tag-toggle"><input type="checkbox" data-tag="${esc(t.toggle.id)}" ${t.toggle.on ? "checked" : ""}> ${esc(t.toggle.label)} <span class="meta">(now and then, not every post)</span></label>` : ""}
+              ${t.hint ? `<div class="hint">${esc(t.hint)}${t.rules ? ` <a href="${esc(t.rules)}" target="_blank" rel="noopener">View rules</a>` : ""}</div>` : ""}
               <div class="row">
                 <a class="btn ${t.cls}" href="${esc(t.open)}" target="_blank" rel="noopener">${t.openLabel}</a>
                 ${t.copies.map(([l, v]) => `<button class="btn" data-copy="${esc(v)}">${l}</button>`).join("")}
@@ -87,6 +105,12 @@ list.addEventListener("click", (e) => {
     saveDone();
     render();
   }
+});
+list.addEventListener("change", (e) => {
+  const id = e.target.dataset.tag;
+  if (!id) return;
+  e.target.checked ? tagOn.add(id) : tagOn.delete(id);
+  render();
 });
 showDone.addEventListener("change", render);
 
