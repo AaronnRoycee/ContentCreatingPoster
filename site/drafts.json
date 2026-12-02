@@ -2,6 +2,36 @@
   "timezone": "America/Chicago",
   "drafts": [
     {
+      "id": "lars2n8BhMo",
+      "kind": "video",
+      "title": "Mini HumanitZ 🧟‍♂️ Surviving The Day [Tilt-Shift]",
+      "published": "2026-12-02T06:00:35+00:00",
+      "link": "https://youtu.be/lars2n8BhMo",
+      "thumbnail": "https://i.ytimg.com/vi/lars2n8BhMo/hqdefault.jpg",
+      "x": {
+        "text": "New Video On My Channel 🎬 Mini HumanitZ 🧟‍♂️ Surviving The Day [Tilt-Shift]\nhttps://youtu.be/lars2n8BhMo",
+        "intent_url": "https://x.com/intent/post?text=New%20Video%20On%20My%20Channel%20%F0%9F%8E%AC%20Mini%20HumanitZ%20%F0%9F%A7%9F%E2%80%8D%E2%99%82%EF%B8%8F%20Surviving%20The%20Day%20%5BTilt-Shift%5D%0Ahttps%3A%2F%2Fyoutu.be%2Flars2n8BhMo"
+      },
+      "reddit": [
+        {
+          "name": "My profile",
+          "title": "New Video On My Channel 🎬 Mini HumanitZ 🧟‍♂️ Surviving The Day [Tilt-Shift]",
+          "url": "https://youtu.be/lars2n8BhMo",
+          "submit_url": "https://www.reddit.com/User/Jazzlike-Grand-2361/submit/?type=LINK&url=https%3A%2F%2Fyoutu.be%2Flars2n8BhMo&title=New%20Video%20On%20My%20Channel%20%F0%9F%8E%AC%20Mini%20HumanitZ%20%F0%9F%A7%9F%E2%80%8D%E2%99%82%EF%B8%8F%20Surviving%20The%20Day%20%5BTilt-Shift%5D",
+          "button": "Post to profile",
+          "hint": "Opens in Safari (log in to Reddit there once)."
+        },
+        {
+          "name": "Pick a subreddit",
+          "title": "Mini HumanitZ 🧟‍♂️ Surviving The Day [Tilt-Shift]",
+          "url": "https://youtu.be/lars2n8BhMo",
+          "submit_url": "https://www.reddit.com/submit/?type=LINK&url=https%3A%2F%2Fyoutu.be%2Flars2n8BhMo&title=Mini%20HumanitZ%20%F0%9F%A7%9F%E2%80%8D%E2%99%82%EF%B8%8F%20Surviving%20The%20Day%20%5BTilt-Shift%5D",
+          "button": "Choose subreddit",
+          "hint": ""
+        }
+      ]
+    },
+    {
       "id": "JgTb8pDRezg",
       "kind": "short",
       "title": "Mini HumanitZ 🧟‍♂️ More Zombies, More Firepower, More City Chaos 💥🏙️#HumanitZ #gameplay #tiltshift",
