@@ -2,6 +2,51 @@
   "timezone": "America/Chicago",
   "drafts": [
     {
+      "id": "WjPubXV9d2k",
+      "kind": "short",
+      "title": "Mini GTA 6 🌴 Life in Key Lento, Day & Night 🌇 #GTA6 #GTAVI #RockstarGames #TiltShift #Gaming",
+      "game": "GTA 6",
+      "published": "2026-12-04T11:30:20+00:00",
+      "link": "https://youtube.com/shorts/WjPubXV9d2k",
+      "thumbnail": "https://i.ytimg.com/vi/WjPubXV9d2k/hqdefault.jpg",
+      "x": {
+        "text": "New YouTube Shorts 📲 Mini GTA 6 🌴 Life in Key Lento, Day & Night 🌇 #GTA6 #TiltShift\nhttps://youtube.com/shorts/WjPubXV9d2k",
+        "intent_url": "https://x.com/intent/post?text=New%20YouTube%20Shorts%20%F0%9F%93%B2%20Mini%20GTA%206%20%F0%9F%8C%B4%20Life%20in%20Key%20Lento%2C%20Day%20%26%20Night%20%F0%9F%8C%87%20%23GTA6%20%23TiltShift%0Ahttps%3A%2F%2Fyoutube.com%2Fshorts%2FWjPubXV9d2k",
+        "mention": "RockstarGames",
+        "text_tagged": "New YouTube Shorts 📲 Mini GTA 6 🌴 Life in Key Lento, Day & Night 🌇 #GTA6 #TiltShift @RockstarGames\nhttps://youtube.com/shorts/WjPubXV9d2k",
+        "intent_url_tagged": "https://x.com/intent/post?text=New%20YouTube%20Shorts%20%F0%9F%93%B2%20Mini%20GTA%206%20%F0%9F%8C%B4%20Life%20in%20Key%20Lento%2C%20Day%20%26%20Night%20%F0%9F%8C%87%20%23GTA6%20%23TiltShift%20%40RockstarGames%0Ahttps%3A%2F%2Fyoutube.com%2Fshorts%2FWjPubXV9d2k"
+      },
+      "reddit": [
+        {
+          "name": "My profile",
+          "title": "New YouTube Shorts 📲 Mini GTA 6 🌴 Life in Key Lento, Day & Night 🌇",
+          "url": "https://youtube.com/shorts/WjPubXV9d2k",
+          "submit_url": "https://www.reddit.com/User/Jazzlike-Grand-2361/submit/?type=LINK&url=https%3A%2F%2Fyoutube.com%2Fshorts%2FWjPubXV9d2k&title=New%20YouTube%20Shorts%20%F0%9F%93%B2%20Mini%20GTA%206%20%F0%9F%8C%B4%20Life%20in%20Key%20Lento%2C%20Day%20%26%20Night%20%F0%9F%8C%87",
+          "button": "Post to profile",
+          "hint": "Opens in Safari (log in to Reddit there once).",
+          "rules_url": ""
+        },
+        {
+          "name": "r/GTA6",
+          "title": "Mini GTA 6 🌴 Life in Key Lento, Day & Night 🌇",
+          "url": "https://youtube.com/shorts/WjPubXV9d2k",
+          "submit_url": "https://www.reddit.com/submit/?type=LINK&url=https%3A%2F%2Fyoutube.com%2Fshorts%2FWjPubXV9d2k&title=Mini%20GTA%206%20%F0%9F%8C%B4%20Life%20in%20Key%20Lento%2C%20Day%20%26%20Night%20%F0%9F%8C%87",
+          "button": "Post to r/GTA6",
+          "hint": "Pick r/GTA6 as the community. Check its rules first; some only allow uploaded video, not YouTube links.",
+          "rules_url": "https://www.reddit.com/r/GTA6/about/rules"
+        },
+        {
+          "name": "Pick a subreddit",
+          "title": "Mini GTA 6 🌴 Life in Key Lento, Day & Night 🌇",
+          "url": "https://youtube.com/shorts/WjPubXV9d2k",
+          "submit_url": "https://www.reddit.com/submit/?type=LINK&url=https%3A%2F%2Fyoutube.com%2Fshorts%2FWjPubXV9d2k&title=Mini%20GTA%206%20%F0%9F%8C%B4%20Life%20in%20Key%20Lento%2C%20Day%20%26%20Night%20%F0%9F%8C%87",
+          "button": "Choose subreddit",
+          "hint": "",
+          "rules_url": ""
+        }
+      ]
+    },
+    {
       "id": "32FXKIgkP8s",
       "kind": "short",
       "title": "Mini HumanitZ 🧟‍♂️ Clearing The Streets With Some Backup 💥🤝#HumanitZ #tiltshift #zombieoutbreak",
