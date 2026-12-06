@@ -2,6 +2,51 @@
   "timezone": "America/Chicago",
   "drafts": [
     {
+      "id": "6AMho3xQmvE",
+      "kind": "short",
+      "title": "Mini HumanitZ 🧟‍♂️ Taking Back The City One Zombie At A Time #HumanitZ #gameplay #tiltshift #zombie",
+      "game": "HumanitZ",
+      "published": "2026-12-06T11:30:17+00:00",
+      "link": "https://youtube.com/shorts/6AMho3xQmvE",
+      "thumbnail": "https://i.ytimg.com/vi/6AMho3xQmvE/hqdefault.jpg",
+      "x": {
+        "text": "New YouTube Shorts 📲 Mini HumanitZ 🧟‍♂️ Taking Back The City One Zombie At A Time #HumanitZ #TiltShift\nhttps://youtube.com/shorts/6AMho3xQmvE",
+        "intent_url": "https://x.com/intent/post?text=New%20YouTube%20Shorts%20%F0%9F%93%B2%20Mini%20HumanitZ%20%F0%9F%A7%9F%E2%80%8D%E2%99%82%EF%B8%8F%20Taking%20Back%20The%20City%20One%20Zombie%20At%20A%20Time%20%23HumanitZ%20%23TiltShift%0Ahttps%3A%2F%2Fyoutube.com%2Fshorts%2F6AMho3xQmvE",
+        "mention": "humanitzgame",
+        "text_tagged": "New YouTube Shorts 📲 Mini HumanitZ 🧟‍♂️ Taking Back The City One Zombie At A Time #HumanitZ #TiltShift @humanitzgame\nhttps://youtube.com/shorts/6AMho3xQmvE",
+        "intent_url_tagged": "https://x.com/intent/post?text=New%20YouTube%20Shorts%20%F0%9F%93%B2%20Mini%20HumanitZ%20%F0%9F%A7%9F%E2%80%8D%E2%99%82%EF%B8%8F%20Taking%20Back%20The%20City%20One%20Zombie%20At%20A%20Time%20%23HumanitZ%20%23TiltShift%20%40humanitzgame%0Ahttps%3A%2F%2Fyoutube.com%2Fshorts%2F6AMho3xQmvE"
+      },
+      "reddit": [
+        {
+          "name": "My profile",
+          "title": "New YouTube Shorts 📲 Mini HumanitZ 🧟‍♂️ Taking Back The City One Zombie At A Time",
+          "url": "https://youtube.com/shorts/6AMho3xQmvE",
+          "submit_url": "https://www.reddit.com/User/Jazzlike-Grand-2361/submit/?type=LINK&url=https%3A%2F%2Fyoutube.com%2Fshorts%2F6AMho3xQmvE&title=New%20YouTube%20Shorts%20%F0%9F%93%B2%20Mini%20HumanitZ%20%F0%9F%A7%9F%E2%80%8D%E2%99%82%EF%B8%8F%20Taking%20Back%20The%20City%20One%20Zombie%20At%20A%20Time",
+          "button": "Post to profile",
+          "hint": "Opens in Safari (log in to Reddit there once).",
+          "rules_url": ""
+        },
+        {
+          "name": "r/HumanitZ",
+          "title": "Mini HumanitZ 🧟‍♂️ Taking Back The City One Zombie At A Time",
+          "url": "https://youtube.com/shorts/6AMho3xQmvE",
+          "submit_url": "https://www.reddit.com/submit/?type=LINK&url=https%3A%2F%2Fyoutube.com%2Fshorts%2F6AMho3xQmvE&title=Mini%20HumanitZ%20%F0%9F%A7%9F%E2%80%8D%E2%99%82%EF%B8%8F%20Taking%20Back%20The%20City%20One%20Zombie%20At%20A%20Time",
+          "button": "Post to r/HumanitZ",
+          "hint": "Pick r/HumanitZ as the community. Check its rules first; some only allow uploaded video, not YouTube links.",
+          "rules_url": "https://www.reddit.com/r/HumanitZ/about/rules"
+        },
+        {
+          "name": "Pick a subreddit",
+          "title": "Mini HumanitZ 🧟‍♂️ Taking Back The City One Zombie At A Time",
+          "url": "https://youtube.com/shorts/6AMho3xQmvE",
+          "submit_url": "https://www.reddit.com/submit/?type=LINK&url=https%3A%2F%2Fyoutube.com%2Fshorts%2F6AMho3xQmvE&title=Mini%20HumanitZ%20%F0%9F%A7%9F%E2%80%8D%E2%99%82%EF%B8%8F%20Taking%20Back%20The%20City%20One%20Zombie%20At%20A%20Time",
+          "button": "Choose subreddit",
+          "hint": "",
+          "rules_url": ""
+        }
+      ]
+    },
+    {
       "id": "KEeTTjG-YeQ",
       "kind": "short",
       "title": "Mini HumanitZ 🚗 Turning The Streets Into A Zombie Demolition Derby 🧟‍♂️💥#tiltshift  #zombieoutbreak",
