@@ -113,16 +113,6 @@ def intent_url(text):
     return "https://x.com/intent/post?" + urllib.parse.urlencode({"text": text}, quote_via=urllib.parse.quote)
 
 
-def reddit_destinations(game, cfg):
-    profiles = [d for d in cfg["reddit"] if d.get("profile")]
-    others = [d for d in cfg["reddit"] if not d.get("profile")]
-    game_subs = [
-        {"name": f"r/{sub}", "game_subreddit": sub, "strip_hashtags": True, "templates": {"short": "{title}", "video": "{title}"}}
-        for sub in (game["subreddits"] if game else [])
-    ]
-    return profiles + game_subs + others
-
-
 def build_drafts(video, kind, cfg):
     link = f"https://youtube.com/shorts/{video['id']}" if kind == "short" else f"https://youtu.be/{video['id']}"
     game = detect_game(video["title"], cfg)
@@ -136,16 +126,11 @@ def build_drafts(video, kind, cfg):
         tagged = x_text.replace(f" {hashtags}\n", f" {hashtags} @{mention}\n", 1) if hashtags else x_text.replace("\n", f" @{mention}\n", 1)
         x.update({"text_tagged": tagged, "intent_url_tagged": intent_url(tagged)})
     reddit = []
-    for dest in reddit_destinations(game, cfg):
+    for dest in cfg["reddit"]:
         title = strip_hashtags(video["title"]) if dest.get("strip_hashtags") else video["title"]
         reddit_title = dest["templates"][kind].format(title=title)[:300]
-        rules_url = ""
         if dest.get("profile"):
             path, button, hint = f"User/{dest['profile']}/submit/", "Post to profile", "Opens in Safari (log in to Reddit there once)."
-        elif dest.get("game_subreddit"):
-            sub = dest["game_subreddit"]
-            path, button, hint = "submit/", f"Post to r/{sub}", f"Pick r/{sub} as the community. Check its rules first; some only allow uploaded video, not YouTube links."
-            rules_url = f"https://www.reddit.com/r/{sub}/about/rules"
         elif dest.get("subreddit"):
             path, button, hint = f"r/{dest['subreddit']}/submit/", f"Post to r/{dest['subreddit']}", ""
         else:
@@ -158,7 +143,6 @@ def build_drafts(video, kind, cfg):
             "submit_url": f"https://www.reddit.com/{path}?{query}",
             "button": button,
             "hint": hint,
-            "rules_url": rules_url,
         })
     return {
         "id": video["id"],
@@ -171,6 +155,28 @@ def build_drafts(video, kind, cfg):
         "x": x,
         "reddit": reddit,
     }
+
+
+def x_search_url(query):
+    return "https://x.com/search?" + urllib.parse.urlencode({"q": query, "src": "typed_query", "f": "live"}, quote_via=urllib.parse.quote)
+
+
+def build_reply(cfg, drafts, feed):
+    games = []
+    for g in cfg.get("games", []):
+        latest = next((d for d in drafts if d.get("game") == g["name"]), None)
+        if not latest:
+            v = next((v for v in feed if detect_game(v["title"], cfg) is g), None)
+            latest = {"title": v["title"], "link": f"https://youtu.be/{v['id']}"} if v else None
+        searches = [{"label": f"Popular {g['name']} posts", "url": x_search_url(f"{g['search']} min_faves:{g['reply_min_faves']} -filter:replies lang:en")}]
+        if g.get("x_handle"):
+            searches.insert(0, {"label": f"Latest from @{g['x_handle']}", "url": x_search_url(f"from:{g['x_handle']} -filter:replies")})
+        games.append({
+            "name": g["name"],
+            "searches": searches,
+            "latest": {"title": strip_hashtags(latest["title"]), "link": latest["link"]} if latest else None,
+        })
+    return {"games": games, "templates": cfg["reply_templates"], "daily_goal": cfg.get("reply_daily_goal", 10)}
 
 
 def main():
@@ -211,6 +217,7 @@ def main():
 
     cutoff = datetime.now(timezone.utc) - timedelta(days=cfg["keep_days"])
     drafts["timezone"] = cfg["timezone"]
+    drafts["reply"] = build_reply(cfg, sorted(drafts["drafts"], key=lambda d: d["published"], reverse=True), feed)
     drafts["drafts"] = sorted(
         (d for d in drafts["drafts"] if datetime.fromisoformat(d["published"]) >= cutoff),
         key=lambda d: d["published"],

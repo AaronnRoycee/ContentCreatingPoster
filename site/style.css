@@ -43,3 +43,11 @@ pre { margin:0; white-space:pre-wrap; word-break:break-word; font-family:inherit
 .chips { display:flex; gap:6px; flex-wrap:wrap; }
 .chip { font-size:12px; color:#4ade80; background:#14261b; padding:2px 8px; border-radius:999px; }
 .chev { color:var(--muted); font-size:26px; }
+h2 { margin:0; font-size:17px; }
+.card.body { padding:14px; }
+.field { width:100%; background:#121217; color:var(--text); border:1px solid #33333d; border-radius:10px; padding:11px 12px; font:inherit; font-size:16px; margin-top:4px; }
+textarea.field { resize:vertical; }
+.game-block { display:grid; gap:6px; }
+.reply-count { font-size:15px; }
+.btn.disabled { opacity:.45; }
+#tabs { flex-wrap:wrap; justify-content:flex-end; }

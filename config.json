@@ -45,9 +45,8 @@
       ],
       "hashtag": "#HumanitZ",
       "x_handle": "humanitzgame",
-      "subreddits": [
-        "HumanitZ"
-      ]
+      "search": "HumanitZ",
+      "reply_min_faves": 20
     },
     {
       "name": "ARC Raiders",
@@ -57,9 +56,8 @@
       ],
       "hashtag": "#ARCRaiders",
       "x_handle": "ARCRaidersGame",
-      "subreddits": [
-        "ArcRaiders"
-      ]
+      "search": "\"ARC Raiders\"",
+      "reply_min_faves": 200
     },
     {
       "name": "GTA 6",
@@ -71,9 +69,8 @@
       ],
       "hashtag": "#GTA6",
       "x_handle": "RockstarGames",
-      "subreddits": [
-        "GTA6"
-      ]
+      "search": "(\"GTA 6\" OR GTA6 OR GTAVI)",
+      "reply_min_faves": 1000
     },
     {
       "name": "Battlefield 6",
@@ -83,9 +80,23 @@
       ],
       "hashtag": "#Battlefield6",
       "x_handle": "Battlefield",
-      "subreddits": [
-        "Battlefield6"
-      ]
+      "search": "(\"Battlefield 6\" OR Battlefield6 OR BF6)",
+      "reply_min_faves": 500
     }
-  ]
+  ],
+  "reply_daily_goal": 10,
+  "reply_templates": {
+    "no_link": [
+      "This would look unreal in tilt-shift 👀",
+      "Been making tilt-shift clips of {game} lately, it turns everything into a tiny model set 😄",
+      "{game} looks wild as a miniature too, the detail holds up",
+      "Saving this spot for my next tilt-shift clip 🎥",
+      "Love this. Shrinking {game} down to a toy diorama never gets old"
+    ],
+    "link": [
+      "Did a tilt-shift take on {game} recently, looks like a tiny model world 👀 {link}",
+      "If you like {game}, here's how it looks in miniature 🎬 {link}",
+      "Made {game} look like a toy diorama 😄 {link}"
+    ]
+  }
 }

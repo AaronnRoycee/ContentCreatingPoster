@@ -12,7 +12,14 @@
 - To revisit: try `old.reddit.com/R/u_<name>/submit?url=...&title=...` to preselect the profile.
 
 ## Games
-- `config.json` → `games`: title keywords (`match`), X hashtag, official X handle, subreddits. X drafts use the game hashtag + `always_hashtags` (#TiltShift); unknown games fall back to the first title hashtag.
+- `config.json` → `games`: title keywords (`match`), X hashtag, official X handle, `search` query + `reply_min_faves` for the Reply tab. X drafts use the game hashtag + `always_hashtags` (#TiltShift); unknown games fall back to the first title hashtag.
 - Verified handles (Dec 2026): @humanitzgame, @ARCRaidersGame, @RockstarGames, @Battlefield. Reddit blocks automated reads of subreddit rules, so rules aren't stored; drafts link to each sub's rules page.
-- Game subreddit buttons use the generic `/submit/` (the app claims `/r/*` and drops prefill); user picks the community.
-- Ideas on hold: native-video X post + link in first reply (videos live on PC, titles differ from YouTube), Reddit posting log, best-time hint.
+- Game-specific subreddit drafts were removed at the user's request (they pick subreddits via "Pick a subreddit").
+- Reply tab: free X search links per game, paste a post link → `x.com/intent/post?in_reply_to=<id>` with rotating `reply_templates` (link / no_link). Reply counter is per device (localStorage).
+- Ideas on hold: Reddit posting log, best-time hint.
+
+## Native video (planned, not built)
+- YouTube blocks yt-dlp from GitHub-hosted runners (datacenter IPs). User's PC is often fully off, so a PC-side downloader at publish time won't work.
+- X free accounts: max 140 s / 512 MB per video. Teaser for long videos: 30 s.
+- GitHub release-asset downloads don't send CORS headers, so the page can't fetch them for the Web Share API; plan is to copy media into the Pages artifact at deploy time (same origin).
+- Leading idea: user runs a PC script when exporting/scheduling videos; it uploads clips to Releases, and the cloud workflow matches them to YouTube uploads by duration once they go public.

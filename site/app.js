@@ -55,7 +55,6 @@ function targets(d) {
       cls: "reddit",
       openLabel: r.button,
       hint: r.hint,
-      rules: r.rules_url,
       copies: [["Copy title", r.title], ["Copy link", r.url]],
     })),
   ];
@@ -85,7 +84,7 @@ function cardHtml(d) {
           <h3>${esc(t.label)} ${done.has(t.key) ? '<span class="ok">✓ Done</span>' : ""}</h3>
           <pre>${esc(t.preview)}</pre>
           ${t.toggle ? `<label class="tag-toggle"><input type="checkbox" data-tag="${esc(t.toggle.id)}" ${t.toggle.on ? "checked" : ""}> ${esc(t.toggle.label)} <span class="meta">(now and then, not every post)</span></label>` : ""}
-          ${t.hint ? `<div class="hint">${esc(t.hint)}${t.rules ? ` <a href="${esc(t.rules)}" target="_blank" rel="noopener">View rules</a>` : ""}</div>` : ""}
+          ${t.hint ? `<div class="hint">${esc(t.hint)}</div>` : ""}
           <div class="row">
             <a class="btn ${t.cls}" href="${esc(t.open)}" target="_blank" rel="noopener">${t.openLabel}</a>
             ${t.copies.map(([l, v]) => `<button class="btn" data-copy="${esc(v)}">${l}</button>`).join("")}
@@ -114,7 +113,7 @@ function rowHtml(d) {
 function route() {
   const h = location.hash;
   if (h.startsWith("#v/")) return { view: "video", id: decodeURIComponent(h.slice(3)) };
-  return { view: h === "#done" ? "done" : "todo" };
+  return { view: h === "#done" ? "done" : h === "#reply" ? "reply" : "todo" };
 }
 
 function render() {
@@ -124,12 +123,15 @@ function render() {
   const active = r.view === "video" ? "" : r.view;
   tabs.innerHTML = `
     <a href="#todo" class="tab ${active === "todo" ? "active" : ""}">To post <span class="count">${todo.length}</span></a>
-    <a href="#done" class="tab ${active === "done" ? "active" : ""}">Done <span class="count">${finished.length}</span></a>`;
+    <a href="#done" class="tab ${active === "done" ? "active" : ""}">Done <span class="count">${finished.length}</span></a>
+    <a href="#reply" class="tab ${active === "reply" ? "active" : ""}">Reply</a>`;
   if (r.view === "video") {
     const d = data.drafts.find((x) => x.id === r.id);
     list.innerHTML = d
       ? `<a class="back" href="${isVideoDone(d) ? "#done" : "#todo"}">‹ Back</a>${cardHtml(d)}`
       : '<p class="empty">That video is no longer on the page (older than 30 days).</p><a class="back" href="#done">‹ Back</a>';
+  } else if (r.view === "reply") {
+    renderReply();
   } else if (r.view === "done") {
     list.innerHTML = finished.map(rowHtml).join("") || '<p class="empty">Nothing here yet. Videos move here when you tap "Move to Done" or mark every option done.</p>';
   } else {
@@ -173,6 +175,128 @@ list.addEventListener("change", (e) => {
 window.addEventListener("hashchange", () => {
   render();
   window.scrollTo(0, 0);
+});
+
+const REPLY_IDX_KEY = "rk-reply-idx";
+const reply = { game: 0, withLink: false, text: "", postId: "" };
+
+function todayKey() {
+  return `rk-replies-${new Intl.DateTimeFormat("en-CA", { timeZone: data.timezone }).format(new Date())}`;
+}
+const repliesToday = () => Number(localStorage.getItem(todayKey()) || 0);
+
+function suggestReply(next) {
+  const cfg = data.reply;
+  const g = cfg.games[reply.game];
+  const canLink = reply.withLink && g.latest;
+  const pool = cfg.templates[canLink ? "link" : "no_link"];
+  let idx = Number(localStorage.getItem(REPLY_IDX_KEY) || 0);
+  if (next) localStorage.setItem(REPLY_IDX_KEY, String(++idx));
+  reply.text = pool[idx % pool.length].replaceAll("{game}", g.name).replaceAll("{link}", canLink ? g.latest.link : "");
+}
+
+function parsePostId(url) {
+  const m = String(url).match(/(?:x|twitter)\.com\/[^/]+\/status(?:es)?\/(\d+)/i);
+  return m ? m[1] : "";
+}
+
+function replyIntent() {
+  return "https://x.com/intent/post?" + new URLSearchParams({ in_reply_to: reply.postId, text: reply.text }).toString().replace(/\+/g, "%20");
+}
+
+function updateReplyControls() {
+  const btn = document.getElementById("replyGo");
+  if (!btn) return;
+  btn.href = reply.postId ? replyIntent() : "#reply";
+  btn.classList.toggle("disabled", !reply.postId);
+  document.getElementById("replyStatus").textContent = reply.postId ? "✓ Post found" : document.getElementById("replyUrl").value ? "That doesn't look like an X post link" : "";
+}
+
+function renderReply() {
+  const cfg = data.reply;
+  if (!cfg || !cfg.games.length) {
+    list.innerHTML = '<p class="empty">No games set up for replies yet.</p>';
+    return;
+  }
+  const g = cfg.games[reply.game];
+  if (!reply.text) suggestReply(false);
+  const count = repliesToday();
+  list.innerHTML = `
+  <section class="card body">
+    <div class="reply-count">Replies today: <b>${count}</b> / ${cfg.daily_goal} <span class="meta">· quality beats quantity</span></div>
+  </section>
+  <section class="card body">
+    <h2>1 · Find a post</h2>
+    <p class="meta">Reply early to official posts and to popular posts about your games.</p>
+    ${cfg.games.map((x) => `
+      <div class="game-block">
+        <div class="title">${esc(x.name)}</div>
+        <div class="row">${x.searches.map((s) => `<a class="btn x" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a>`).join("")}</div>
+      </div>`).join("")}
+  </section>
+  <section class="card body">
+    <h2>2 · Write your reply</h2>
+    <p class="meta">In X, tap Share on the post → Copy link, then paste it here.</p>
+    <input id="replyUrl" class="field" type="url" inputmode="url" placeholder="https://x.com/…/status/…" value="${esc(reply.postUrl || "")}">
+    <div id="replyStatus" class="hint"></div>
+    <label class="meta">Game
+      <select id="replyGame" class="field">${cfg.games.map((x, i) => `<option value="${i}" ${i === reply.game ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
+    </label>
+    <label class="tag-toggle"><input type="checkbox" id="replyLink" ${reply.withLink && g.latest ? "checked" : ""} ${g.latest ? "" : "disabled"}>
+      Include link to my latest ${esc(g.name)} video ${g.latest ? "" : '<span class="meta">(no recent video yet)</span>'}</label>
+    ${reply.withLink && g.latest ? `<div class="meta">Linking: ${esc(g.latest.title)}</div>` : ""}
+    <div class="hint">Use links sparingly. X shows link replies to fewer people, and the same reply over and over can get flagged as spam.</div>
+    <textarea id="replyText" class="field" rows="4">${esc(reply.text)}</textarea>
+    <div class="row">
+      <button class="btn" id="replyShuffle">🔀 New suggestion</button>
+      <button class="btn" data-copy-reply>Copy text</button>
+    </div>
+    <a id="replyGo" class="btn x" target="_blank" rel="noopener">Reply on X</a>
+  </section>`;
+  updateReplyControls();
+}
+
+list.addEventListener("input", (e) => {
+  if (e.target.id === "replyUrl") {
+    reply.postUrl = e.target.value;
+    reply.postId = parsePostId(e.target.value);
+    updateReplyControls();
+  } else if (e.target.id === "replyText") {
+    reply.text = e.target.value;
+    updateReplyControls();
+  }
+});
+list.addEventListener("change", (e) => {
+  if (e.target.id === "replyGame") {
+    reply.game = Number(e.target.value);
+    if (!data.reply.games[reply.game].latest) reply.withLink = false;
+    suggestReply(false);
+    renderReply();
+  } else if (e.target.id === "replyLink") {
+    reply.withLink = e.target.checked;
+    suggestReply(false);
+    renderReply();
+  }
+});
+list.addEventListener("click", (e) => {
+  if (e.target.id === "replyShuffle") {
+    suggestReply(true);
+    renderReply();
+  } else if (e.target.closest("[data-copy-reply]")) {
+    copy(reply.text);
+  } else if (e.target.id === "replyGo") {
+    if (!reply.postId) {
+      e.preventDefault();
+      return toast("Paste a post link first");
+    }
+    localStorage.setItem(todayKey(), String(repliesToday() + 1));
+    setTimeout(() => {
+      reply.postUrl = "";
+      reply.postId = "";
+      suggestReply(true);
+      if (route().view === "reply") renderReply();
+    }, 500);
+  }
 });
 
 async function load() {
