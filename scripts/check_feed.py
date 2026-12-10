@@ -163,7 +163,7 @@ def x_search_url(query):
     return "https://x.com/search?" + urllib.parse.urlencode({"q": query, "src": "typed_query", "f": "live"}, quote_via=urllib.parse.quote)
 
 
-def build_reply(cfg, drafts, feed):
+def build_reply(cfg, drafts, feed, kinds):
     games = []
     for g in cfg.get("games", []):
         videos = [
@@ -172,7 +172,7 @@ def build_reply(cfg, drafts, feed):
         ]
         known = {v["id"] for v in videos}
         videos += [
-            {"id": v["id"], "title": strip_hashtags(v["title"]), "link": f"https://youtu.be/{v['id']}", "kind": None, "published": v["published"]}
+            {"id": v["id"], "title": strip_hashtags(v["title"]), "link": f"https://youtu.be/{v['id']}", "kind": kinds.get(v["id"]), "published": v["published"]}
             for v in feed if v["id"] not in known and detect_game(v["title"], cfg) is g
         ]
         videos.sort(key=lambda v: v["published"], reverse=True)
@@ -228,10 +228,22 @@ def main():
         state["seen"] = state["seen"][-300:]
         save_json(STATE, state)
 
+    draft_ids = {d["id"] for d in drafts["drafts"]}
+    kinds = {k: v for k, v in state.get("kinds", {}).items() if k in {f["id"] for f in feed}}
+    for video in feed:
+        if video["id"] in draft_ids or video["id"] in kinds or not detect_game(video["title"], cfg):
+            continue
+        try:
+            kinds[video["id"]] = "short" if is_short(video) else "video"
+        except RuntimeError as e:
+            print(f"WARNING: could not check Shorts status for {video['id']}: {e}")
+    state["kinds"] = kinds
+    save_json(STATE, state)
+
     cutoff = datetime.now(timezone.utc) - timedelta(days=cfg["keep_days"])
     drafts["timezone"] = cfg["timezone"]
     drafts["app_version"] = stamp_app_version()
-    drafts["reply"] = build_reply(cfg, sorted(drafts["drafts"], key=lambda d: d["published"], reverse=True), feed)
+    drafts["reply"] = build_reply(cfg, sorted(drafts["drafts"], key=lambda d: d["published"], reverse=True), feed, kinds)
     drafts["drafts"] = sorted(
         (d for d in drafts["drafts"] if datetime.fromisoformat(d["published"]) >= cutoff),
         key=lambda d: d["published"],

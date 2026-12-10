@@ -197,6 +197,8 @@ function usageLabel(id) {
   return `Used ${u.count}× · last ${day}`;
 }
 
+const kindLabel = (v) => (v?.kind === "short" ? "📱 Short" : v?.kind === "video" ? "🎬 Video" : "");
+
 function videoOrder(g) {
   return [...g.videos].sort((a, b) => usedCount(a.id) - usedCount(b.id) || b.published.localeCompare(a.published));
 }
@@ -284,9 +286,9 @@ function renderReply() {
     <label class="tag-toggle"><input type="checkbox" id="replyLink" ${reply.withLink && g.videos.length ? "checked" : ""} ${g.videos.length ? "" : "disabled"}>
       Include a link to one of my ${esc(g.name)} videos ${g.videos.length ? "" : '<span class="meta">(no videos found yet)</span>'}</label>
     ${reply.withLink && currentVideo(g) ? `
-      <select id="replyVideo" class="field">${videoOrder(g).map((v) => `<option value="${esc(v.id)}" ${v.id === reply.videoId ? "selected" : ""}>${usedCount(v.id) ? `✓${usedCount(v.id)}× ` : "🆕 "}${esc(v.title)}</option>`).join("")}</select>
+      <select id="replyVideo" class="field">${videoOrder(g).map((v) => `<option value="${esc(v.id)}" ${v.id === reply.videoId ? "selected" : ""}>${usedCount(v.id) ? `✓${usedCount(v.id)}× ` : "🆕 "}${kindLabel(v) ? `${kindLabel(v)} · ` : ""}${esc(v.title)}</option>`).join("")}</select>
       <div class="row video-pick">
-        <span class="${usedCount(reply.videoId) ? "hint" : "ok"}">${esc(usageLabel(reply.videoId))}</span>
+        <span>${kindLabel(currentVideo(g)) ? `<span class="kind kind-${currentVideo(g).kind}">${kindLabel(currentVideo(g))}</span> ` : ""}<span class="${usedCount(reply.videoId) ? "hint" : "ok"}">${esc(usageLabel(reply.videoId))}</span></span>
         <button class="btn" id="replyNextVideo">🔀 Different video</button>
       </div>` : ""}
     <div class="hint">Use links sparingly. X shows link replies to fewer people, and the same reply over and over can get flagged as spam.</div>

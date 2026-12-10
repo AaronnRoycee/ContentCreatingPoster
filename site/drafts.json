@@ -572,7 +572,7 @@
             "id": "brkJwiB7Uwo",
             "title": "Mini HumanitZ 🧟‍♂️ Found This Nice Survivor Camp, Time To Take Over 🫡",
             "link": "https://youtu.be/brkJwiB7Uwo",
-            "kind": null,
+            "kind": "short",
             "published": "2026-11-30T20:30:26+00:00"
           }
         ],
@@ -601,7 +601,7 @@
             "id": "kkq5gSc1vC4",
             "title": "Mini ARC Raiders: PvE All-Out War Against the Queen 👑💥 [Tilt-Shift]",
             "link": "https://youtu.be/kkq5gSc1vC4",
-            "kind": null,
+            "kind": "video",
             "published": "2026-11-30T11:00:35+00:00"
           }
         ],
@@ -609,7 +609,7 @@
           "id": "kkq5gSc1vC4",
           "title": "Mini ARC Raiders: PvE All-Out War Against the Queen 👑💥 [Tilt-Shift]",
           "link": "https://youtu.be/kkq5gSc1vC4",
-          "kind": null,
+          "kind": "video",
           "published": "2026-11-30T11:00:35+00:00"
         }
       },
@@ -681,5 +681,5 @@
     },
     "daily_goal": 10
   },
-  "app_version": "54abdb7b1f"
+  "app_version": "78f785354e"
 }
