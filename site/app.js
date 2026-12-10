@@ -178,7 +178,44 @@ window.addEventListener("hashchange", () => {
 });
 
 const REPLY_IDX_KEY = "rk-reply-idx";
-const reply = { game: 0, withLink: false, text: "", postId: "" };
+const USED_KEY = "rk-reply-used";
+const reply = { game: 0, withLink: false, text: "", postId: "", videoId: "" };
+const usedMap = () => JSON.parse(localStorage.getItem(USED_KEY) || "{}");
+const usedCount = (id) => usedMap()[id]?.count || 0;
+
+function markUsed(id) {
+  const m = usedMap();
+  m[id] = { count: (m[id]?.count || 0) + 1, last: new Date().toISOString() };
+  localStorage.setItem(USED_KEY, JSON.stringify(m));
+}
+
+function usageLabel(id) {
+  const u = usedMap()[id];
+  if (!u) return "Never used in a reply";
+  const day = new Intl.DateTimeFormat("en-US", { timeZone: data.timezone, month: "short", day: "numeric" }).format(new Date(u.last));
+  return `Used ${u.count}× · last ${day}`;
+}
+
+function videoOrder(g) {
+  return [...g.videos].sort((a, b) => usedCount(a.id) - usedCount(b.id) || b.published.localeCompare(a.published));
+}
+
+const currentVideo = (g) => g.videos.find((v) => v.id === reply.videoId);
+
+function chooseVideo(g, different) {
+  const order = videoOrder(g);
+  if (!order.length) return (reply.videoId = "");
+  const i = order.findIndex((v) => v.id === reply.videoId);
+  reply.videoId = (different && i >= 0 ? order[(i + 1) % order.length] : order[0]).id;
+}
+
+function swapVideo(g, newId) {
+  const old = currentVideo(g);
+  reply.videoId = newId;
+  const now = currentVideo(g);
+  if (old && now && reply.text.includes(old.link)) reply.text = reply.text.replace(old.link, now.link);
+  else suggestReply(false);
+}
 
 function todayKey() {
   return `rk-replies-${new Intl.DateTimeFormat("en-CA", { timeZone: data.timezone }).format(new Date())}`;
@@ -188,11 +225,12 @@ const repliesToday = () => Number(localStorage.getItem(todayKey()) || 0);
 function suggestReply(next) {
   const cfg = data.reply;
   const g = cfg.games[reply.game];
-  const canLink = reply.withLink && g.latest;
+  const video = reply.withLink && currentVideo(g);
+  const canLink = Boolean(video);
   const pool = cfg.templates[canLink ? "link" : "no_link"];
   let idx = Number(localStorage.getItem(REPLY_IDX_KEY) || 0);
   if (next) localStorage.setItem(REPLY_IDX_KEY, String(++idx));
-  reply.text = pool[idx % pool.length].replaceAll("{game}", g.name).replaceAll("{link}", canLink ? g.latest.link : "");
+  reply.text = pool[idx % pool.length].replaceAll("{game}", g.name).replaceAll("{link}", canLink ? video.link : "");
 }
 
 function parsePostId(url) {
@@ -242,9 +280,14 @@ function renderReply() {
     <label class="meta">Game
       <select id="replyGame" class="field">${cfg.games.map((x, i) => `<option value="${i}" ${i === reply.game ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
     </label>
-    <label class="tag-toggle"><input type="checkbox" id="replyLink" ${reply.withLink && g.latest ? "checked" : ""} ${g.latest ? "" : "disabled"}>
-      Include link to my latest ${esc(g.name)} video ${g.latest ? "" : '<span class="meta">(no recent video yet)</span>'}</label>
-    ${reply.withLink && g.latest ? `<div class="meta">Linking: ${esc(g.latest.title)}</div>` : ""}
+    <label class="tag-toggle"><input type="checkbox" id="replyLink" ${reply.withLink && g.videos.length ? "checked" : ""} ${g.videos.length ? "" : "disabled"}>
+      Include a link to one of my ${esc(g.name)} videos ${g.videos.length ? "" : '<span class="meta">(no videos found yet)</span>'}</label>
+    ${reply.withLink && currentVideo(g) ? `
+      <select id="replyVideo" class="field">${videoOrder(g).map((v) => `<option value="${esc(v.id)}" ${v.id === reply.videoId ? "selected" : ""}>${usedCount(v.id) ? `✓${usedCount(v.id)}× ` : "🆕 "}${esc(v.title)}</option>`).join("")}</select>
+      <div class="row video-pick">
+        <span class="${usedCount(reply.videoId) ? "hint" : "ok"}">${esc(usageLabel(reply.videoId))}</span>
+        <button class="btn" id="replyNextVideo">🔀 Different video</button>
+      </div>` : ""}
     <div class="hint">Use links sparingly. X shows link replies to fewer people, and the same reply over and over can get flagged as spam.</div>
     <textarea id="replyText" class="field" rows="4">${esc(reply.text)}</textarea>
     <div class="row">
@@ -269,17 +312,31 @@ list.addEventListener("input", (e) => {
 list.addEventListener("change", (e) => {
   if (e.target.id === "replyGame") {
     reply.game = Number(e.target.value);
-    if (!data.reply.games[reply.game].latest) reply.withLink = false;
+    const g = data.reply.games[reply.game];
+    if (!g.videos.length) reply.withLink = false;
+    chooseVideo(g, false);
     suggestReply(false);
     renderReply();
   } else if (e.target.id === "replyLink") {
     reply.withLink = e.target.checked;
+    if (reply.withLink && !currentVideo(data.reply.games[reply.game])) chooseVideo(data.reply.games[reply.game], false);
     suggestReply(false);
+    renderReply();
+  } else if (e.target.id === "replyVideo") {
+    swapVideo(data.reply.games[reply.game], e.target.value);
     renderReply();
   }
 });
 list.addEventListener("click", (e) => {
-  if (e.target.id === "replyShuffle") {
+  if (e.target.id === "replyNextVideo") {
+    const g = data.reply.games[reply.game];
+    const before = reply.videoId;
+    chooseVideo(g, true);
+    const next = reply.videoId;
+    reply.videoId = before;
+    swapVideo(g, next);
+    renderReply();
+  } else if (e.target.id === "replyShuffle") {
     suggestReply(true);
     renderReply();
   } else if (e.target.closest("[data-copy-reply]")) {
@@ -290,6 +347,9 @@ list.addEventListener("click", (e) => {
       return toast("Paste a post link first");
     }
     localStorage.setItem(todayKey(), String(repliesToday() + 1));
+    const g = data.reply.games[reply.game];
+    const v = currentVideo(g);
+    if (v && reply.text.includes(v.link)) markUsed(v.id);
     setTimeout(() => {
       reply.postUrl = "";
       reply.postId = "";

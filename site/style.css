@@ -51,3 +51,6 @@ textarea.field { resize:vertical; }
 .reply-count { font-size:15px; }
 .btn.disabled { opacity:.45; }
 #tabs { flex-wrap:wrap; justify-content:flex-end; }
+.video-pick { align-items:center; justify-content:space-between; }
+.video-pick .btn { flex:0 0 auto; }
+.ok { color:#4ade80; font-size:13px; }

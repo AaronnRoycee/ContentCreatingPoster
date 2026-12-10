@@ -490,10 +490,92 @@
             "url": "https://x.com/search?q=HumanitZ%20min_faves%3A20%20-filter%3Areplies%20lang%3Aen&src=typed_query&f=live"
           }
         ],
-        "latest": {
-          "title": "Mini HumanitZ Bringing Out The .50 Cal For Some Heavy Zombie Target Practice 🧟‍♂️",
-          "link": "https://youtube.com/shorts/DXNxP60VJxQ"
-        }
+        "videos": [
+          {
+            "id": "DXNxP60VJxQ",
+            "title": "Mini HumanitZ Bringing Out The .50 Cal For Some Heavy Zombie Target Practice 🧟‍♂️",
+            "link": "https://youtube.com/shorts/DXNxP60VJxQ",
+            "kind": "short",
+            "published": "2026-12-09T11:30:36+00:00"
+          },
+          {
+            "id": "fPRFmc43nFg",
+            "title": "Mini HumanitZ 🎯 Picking Off Zombies From The Rooftops One By One 🧟‍♂️🔫",
+            "link": "https://youtube.com/shorts/fPRFmc43nFg",
+            "kind": "short",
+            "published": "2026-12-08T11:30:39+00:00"
+          },
+          {
+            "id": "QQbhCGhrwOo",
+            "title": "Mini HumanitZ 🧟‍♂️ Clearing The Bridge One Zombie At A Time 🌉🔫",
+            "link": "https://youtube.com/shorts/QQbhCGhrwOo",
+            "kind": "short",
+            "published": "2026-12-07T11:00:25+00:00"
+          },
+          {
+            "id": "6AMho3xQmvE",
+            "title": "Mini HumanitZ 🧟‍♂️ Taking Back The City One Zombie At A Time",
+            "link": "https://youtube.com/shorts/6AMho3xQmvE",
+            "kind": "short",
+            "published": "2026-12-06T11:30:17+00:00"
+          },
+          {
+            "id": "KEeTTjG-YeQ",
+            "title": "Mini HumanitZ 🚗 Turning The Streets Into A Zombie Demolition Derby 🧟‍♂️💥",
+            "link": "https://youtube.com/shorts/KEeTTjG-YeQ",
+            "kind": "short",
+            "published": "2026-12-05T11:30:03+00:00"
+          },
+          {
+            "id": "Ty8hcRqMI9E",
+            "title": "Mini HumanitZ 🔥 Rooftop Sniping With A .308 That Sets Zombies Ablaze 🎯🧟‍♂️",
+            "link": "https://youtube.com/shorts/Ty8hcRqMI9E",
+            "kind": "short",
+            "published": "2026-12-04T19:45:03+00:00"
+          },
+          {
+            "id": "32FXKIgkP8s",
+            "title": "Mini HumanitZ 🧟‍♂️ Clearing The Streets With Some Backup 💥🤝",
+            "link": "https://youtube.com/shorts/32FXKIgkP8s",
+            "kind": "short",
+            "published": "2026-12-03T11:30:24+00:00"
+          },
+          {
+            "id": "-Y9rvWWOuoE",
+            "title": "Mini HumanitZ 🧟‍♂️ Zombie Hunting Through The City Streets 🔫🧟‍♀️",
+            "link": "https://youtu.be/-Y9rvWWOuoE",
+            "kind": "video",
+            "published": "2026-12-02T11:30:37+00:00"
+          },
+          {
+            "id": "lars2n8BhMo",
+            "title": "Mini HumanitZ 🧟‍♂️ Surviving The Day [Tilt-Shift]",
+            "link": "https://youtu.be/lars2n8BhMo",
+            "kind": "video",
+            "published": "2026-12-02T06:00:35+00:00"
+          },
+          {
+            "id": "JgTb8pDRezg",
+            "title": "Mini HumanitZ 🧟‍♂️ More Zombies, More Firepower, More City Chaos 💥🏙️",
+            "link": "https://youtube.com/shorts/JgTb8pDRezg",
+            "kind": "short",
+            "published": "2026-12-01T11:30:06+00:00"
+          },
+          {
+            "id": "y2vNX9DDP9Q",
+            "title": "Mini HumanitZ 🧟‍♂️ Clearing The Jail!",
+            "link": "https://youtu.be/y2vNX9DDP9Q",
+            "kind": "video",
+            "published": "2026-12-01T11:00:06+00:00"
+          },
+          {
+            "id": "brkJwiB7Uwo",
+            "title": "Mini HumanitZ 🧟‍♂️ Found This Nice Survivor Camp, Time To Take Over 🫡",
+            "link": "https://youtu.be/brkJwiB7Uwo",
+            "kind": null,
+            "published": "2026-11-30T20:30:26+00:00"
+          }
+        ]
       },
       {
         "name": "ARC Raiders",
@@ -507,10 +589,15 @@
             "url": "https://x.com/search?q=%22ARC%20Raiders%22%20min_faves%3A200%20-filter%3Areplies%20lang%3Aen&src=typed_query&f=live"
           }
         ],
-        "latest": {
-          "title": "Mini ARC Raiders: PvE All-Out War Against the Queen 👑💥 [Tilt-Shift]",
-          "link": "https://youtu.be/kkq5gSc1vC4"
-        }
+        "videos": [
+          {
+            "id": "kkq5gSc1vC4",
+            "title": "Mini ARC Raiders: PvE All-Out War Against the Queen 👑💥 [Tilt-Shift]",
+            "link": "https://youtu.be/kkq5gSc1vC4",
+            "kind": null,
+            "published": "2026-11-30T11:00:35+00:00"
+          }
+        ]
       },
       {
         "name": "GTA 6",
@@ -524,10 +611,22 @@
             "url": "https://x.com/search?q=%28%22GTA%206%22%20OR%20GTA6%20OR%20GTAVI%29%20min_faves%3A1000%20-filter%3Areplies%20lang%3Aen&src=typed_query&f=live"
           }
         ],
-        "latest": {
-          "title": "Mini GTA 6 🌴 Life in Key Lento, Day & Night 🌇",
-          "link": "https://youtube.com/shorts/WjPubXV9d2k"
-        }
+        "videos": [
+          {
+            "id": "WjPubXV9d2k",
+            "title": "Mini GTA 6 🌴 Life in Key Lento, Day & Night 🌇",
+            "link": "https://youtube.com/shorts/WjPubXV9d2k",
+            "kind": "short",
+            "published": "2026-12-04T11:30:20+00:00"
+          },
+          {
+            "id": "WJ2APlDU28o",
+            "title": "Mini GTA 6 🌴 Key Lento Nightlife in Tilt-Shift 🪩",
+            "link": "https://youtube.com/shorts/WJ2APlDU28o",
+            "kind": "short",
+            "published": "2026-11-29T16:18:34+00:00"
+          }
+        ]
       },
       {
         "name": "Battlefield 6",
@@ -541,7 +640,7 @@
             "url": "https://x.com/search?q=%28%22Battlefield%206%22%20OR%20Battlefield6%20OR%20BF6%29%20min_faves%3A500%20-filter%3Areplies%20lang%3Aen&src=typed_query&f=live"
           }
         ],
-        "latest": null
+        "videos": []
       }
     ],
     "templates": {

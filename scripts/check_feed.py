@@ -164,18 +164,20 @@ def x_search_url(query):
 def build_reply(cfg, drafts, feed):
     games = []
     for g in cfg.get("games", []):
-        latest = next((d for d in drafts if d.get("game") == g["name"]), None)
-        if not latest:
-            v = next((v for v in feed if detect_game(v["title"], cfg) is g), None)
-            latest = {"title": v["title"], "link": f"https://youtu.be/{v['id']}"} if v else None
+        videos = [
+            {"id": d["id"], "title": strip_hashtags(d["title"]), "link": d["link"], "kind": d["kind"], "published": d["published"]}
+            for d in drafts if d.get("game") == g["name"]
+        ]
+        known = {v["id"] for v in videos}
+        videos += [
+            {"id": v["id"], "title": strip_hashtags(v["title"]), "link": f"https://youtu.be/{v['id']}", "kind": None, "published": v["published"]}
+            for v in feed if v["id"] not in known and detect_game(v["title"], cfg) is g
+        ]
+        videos.sort(key=lambda v: v["published"], reverse=True)
         searches = [{"label": f"Popular {g['name']} posts", "url": x_search_url(f"{g['search']} min_faves:{g['reply_min_faves']} -filter:replies lang:en")}]
         if g.get("x_handle"):
             searches.insert(0, {"label": f"Latest from @{g['x_handle']}", "url": x_search_url(f"from:{g['x_handle']} -filter:replies")})
-        games.append({
-            "name": g["name"],
-            "searches": searches,
-            "latest": {"title": strip_hashtags(latest["title"]), "link": latest["link"]} if latest else None,
-        })
+        games.append({"name": g["name"], "searches": searches, "videos": videos})
     return {"games": games, "templates": cfg["reply_templates"], "daily_goal": cfg.get("reply_daily_goal", 10)}
 
 
