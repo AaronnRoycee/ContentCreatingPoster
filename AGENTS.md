@@ -23,3 +23,7 @@
 - X free accounts: max 140 s / 512 MB per video. Teaser for long videos: 30 s.
 - GitHub release-asset downloads don't send CORS headers, so the page can't fetch them for the Web Share API; plan is to copy media into the Pages artifact at deploy time (same origin).
 - Leading idea: user runs a PC script when exporting/scheduling videos; it uploads clips to Releases, and the cloud workflow matches them to YouTube uploads by duration once they go public.
+
+## Cache busting
+- iPhone home-screen apps can keep an old `index.html`/`app.js`. `check_feed.py` stamps `?v=<hash of app.js+style.css>` into `site/index.html` and writes `app_version` to `drafts.json`; `app.js` reloads once if they differ. Run `python scripts/check_feed.py` after editing the page so the stamp is updated (CI also does it).
+- Keep `drafts.json` backward compatible when renaming fields, since a stale page may read new data before it reloads.

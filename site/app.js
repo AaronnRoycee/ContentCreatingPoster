@@ -1,3 +1,4 @@
+const APP_VERSION = new URL(document.currentScript.src).searchParams.get("v");
 const DONE_KEY = "rk-poster-done";
 const done = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || "[]"));
 const saveDone = () => localStorage.setItem(DONE_KEY, JSON.stringify([...done]));
@@ -363,6 +364,11 @@ async function load() {
   try {
     const r = await fetch(`drafts.json?t=${Date.now()}`, { cache: "no-store" });
     data = await r.json();
+    if (data.app_version && data.app_version !== APP_VERSION && sessionStorage.getItem("rk-reloaded") !== data.app_version) {
+      sessionStorage.setItem("rk-reloaded", data.app_version);
+      location.replace(`./?v=${data.app_version}${location.hash}`);
+      return;
+    }
     data.drafts.forEach(autoMove);
     saveDone();
   } catch {

@@ -575,7 +575,14 @@
             "kind": null,
             "published": "2026-11-30T20:30:26+00:00"
           }
-        ]
+        ],
+        "latest": {
+          "id": "DXNxP60VJxQ",
+          "title": "Mini HumanitZ Bringing Out The .50 Cal For Some Heavy Zombie Target Practice 🧟‍♂️",
+          "link": "https://youtube.com/shorts/DXNxP60VJxQ",
+          "kind": "short",
+          "published": "2026-12-09T11:30:36+00:00"
+        }
       },
       {
         "name": "ARC Raiders",
@@ -597,7 +604,14 @@
             "kind": null,
             "published": "2026-11-30T11:00:35+00:00"
           }
-        ]
+        ],
+        "latest": {
+          "id": "kkq5gSc1vC4",
+          "title": "Mini ARC Raiders: PvE All-Out War Against the Queen 👑💥 [Tilt-Shift]",
+          "link": "https://youtu.be/kkq5gSc1vC4",
+          "kind": null,
+          "published": "2026-11-30T11:00:35+00:00"
+        }
       },
       {
         "name": "GTA 6",
@@ -626,7 +640,14 @@
             "kind": "short",
             "published": "2026-11-29T16:18:34+00:00"
           }
-        ]
+        ],
+        "latest": {
+          "id": "WjPubXV9d2k",
+          "title": "Mini GTA 6 🌴 Life in Key Lento, Day & Night 🌇",
+          "link": "https://youtube.com/shorts/WjPubXV9d2k",
+          "kind": "short",
+          "published": "2026-12-04T11:30:20+00:00"
+        }
       },
       {
         "name": "Battlefield 6",
@@ -640,7 +661,8 @@
             "url": "https://x.com/search?q=%28%22Battlefield%206%22%20OR%20Battlefield6%20OR%20BF6%29%20min_faves%3A500%20-filter%3Areplies%20lang%3Aen&src=typed_query&f=live"
           }
         ],
-        "videos": []
+        "videos": [],
+        "latest": null
       }
     ],
     "templates": {
@@ -658,5 +680,6 @@
       ]
     },
     "daily_goal": 10
-  }
+  },
+  "app_version": "54abdb7b1f"
 }

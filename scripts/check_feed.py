@@ -1,4 +1,5 @@
 """Check the YouTube RSS feed for new uploads and write share drafts for the page."""
+import hashlib
 import json
 import re
 import sys
@@ -14,6 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "config.json"
 STATE = ROOT / "data" / "state.json"
 DRAFTS = ROOT / "site" / "drafts.json"
+INDEX = ROOT / "site" / "index.html"
 
 NS = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015"}
 UA = {"User-Agent": "Mozilla/5.0 (compatible; ContentCreatingPoster/1.0)", "Accept-Language": "en-US,en"}
@@ -177,8 +179,17 @@ def build_reply(cfg, drafts, feed):
         searches = [{"label": f"Popular {g['name']} posts", "url": x_search_url(f"{g['search']} min_faves:{g['reply_min_faves']} -filter:replies lang:en")}]
         if g.get("x_handle"):
             searches.insert(0, {"label": f"Latest from @{g['x_handle']}", "url": x_search_url(f"from:{g['x_handle']} -filter:replies")})
-        games.append({"name": g["name"], "searches": searches, "videos": videos})
+        games.append({"name": g["name"], "searches": searches, "videos": videos, "latest": videos[0] if videos else None})
     return {"games": games, "templates": cfg["reply_templates"], "daily_goal": cfg.get("reply_daily_goal", 10)}
+
+
+def stamp_app_version():
+    digest = hashlib.sha1(b"".join((ROOT / "site" / f).read_bytes() for f in ("app.js", "style.css"))).hexdigest()[:10]
+    html = INDEX.read_text(encoding="utf-8")
+    new_html = re.sub(r"(app\.js|style\.css)\?v=[\w]+", lambda m: f"{m.group(1)}?v={digest}", html)
+    if new_html != html:
+        INDEX.write_text(new_html, encoding="utf-8", newline=chr(10))
+    return digest
 
 
 def main():
@@ -219,6 +230,7 @@ def main():
 
     cutoff = datetime.now(timezone.utc) - timedelta(days=cfg["keep_days"])
     drafts["timezone"] = cfg["timezone"]
+    drafts["app_version"] = stamp_app_version()
     drafts["reply"] = build_reply(cfg, sorted(drafts["drafts"], key=lambda d: d["published"], reverse=True), feed)
     drafts["drafts"] = sorted(
         (d for d in drafts["drafts"] if datetime.fromisoformat(d["published"]) >= cutoff),
