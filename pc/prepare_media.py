@@ -43,10 +43,15 @@ class CREDENTIAL(ctypes.Structure):
     ]
 
 
+def fail(message):
+    log.error(message)
+    sys.exit(1)
+
+
 def read_token():
     ptr = ctypes.POINTER(CREDENTIAL)()
     if not ctypes.windll.advapi32.CredReadW(CRED_NAME, 1, 0, ctypes.byref(ptr)):
-        sys.exit(f'GitHub token not found. Add it with:  cmdkey /generic:{CRED_NAME} /user:github /pass')
+        fail(f"GitHub token not found. Add it with:  cmdkey /generic:{CRED_NAME} /user:github /pass")
     try:
         blob = ctypes.string_at(ptr.contents.CredentialBlob, ptr.contents.CredentialBlobSize)
     finally:
@@ -58,8 +63,11 @@ def setup():
     (HOME / "logs").mkdir(parents=True, exist_ok=True)
     (HOME / "work").mkdir(parents=True, exist_ok=True)
     handler = RotatingFileHandler(HOME / "logs" / "prepare.log", maxBytes=500_000, backupCount=2, encoding="utf-8")
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", handlers=[handler, logging.StreamHandler(sys.stdout)])
-    sys.stdout.reconfigure(encoding="utf-8")
+    handlers = [handler]
+    if sys.stdout:
+        sys.stdout.reconfigure(encoding="utf-8")
+        handlers.append(logging.StreamHandler(sys.stdout))
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", handlers=handlers)
     ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001)
     winget = Path(os.environ["LOCALAPPDATA"]) / "Microsoft" / "WinGet"
     extra = [str(winget / "Links")]
@@ -92,7 +100,7 @@ def fetch_drafts():
         except (urllib.error.URLError, TimeoutError) as e:
             log.info(f"Network not ready ({e}), retrying in 15 s")
             time.sleep(15)
-    sys.exit("Could not reach the drafts page")
+    fail("Could not reach the drafts page")
 
 
 def get_release(token):
@@ -126,11 +134,11 @@ def download(draft, folder, cfg):
     out = folder / "source.mp4"
     args = ["yt-dlp", "-q", "--no-warnings", "--no-playlist", "-f", FORMAT, "--merge-output-format", "mp4", "-o", str(out)]
     if draft["kind"] == "video":
-        info = json.loads(subprocess.run(["yt-dlp", "-J", "--no-warnings", draft["link"]], capture_output=True, text=True, check=True).stdout)
+        info = json.loads(subprocess.run(["yt-dlp", "-J", "--no-warnings", draft["link"]], capture_output=True, text=True, check=True, creationflags=subprocess.CREATE_NO_WINDOW).stdout)
         start, end = teaser_window(info, cfg["teaser_seconds"], cfg["teaser_start_fraction"])
         args += ["--download-sections", f"*{start}-{end}", "--force-keyframes-at-cuts"]
         log.info(f"  teaser {start}s-{end}s of {info['duration']}s")
-    subprocess.run([*args, draft["link"]], check=True)
+    subprocess.run([*args, draft["link"]], check=True, creationflags=subprocess.CREATE_NO_WINDOW)
     return out
 
 
@@ -213,4 +221,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        log.exception("Run failed")
+        raise

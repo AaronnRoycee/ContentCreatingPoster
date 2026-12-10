@@ -20,7 +20,7 @@ def trim(max_seconds):
 def probe(path):
     out = subprocess.run(
         ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,r_frame_rate:format=duration", "-of", "json", str(path)],
-        capture_output=True, text=True, check=True,
+        capture_output=True, text=True, check=True, creationflags=subprocess.CREATE_NO_WINDOW,
     ).stdout
     info = json.loads(out)
     s = info["streams"][0]
@@ -85,7 +85,7 @@ def end_card(src, dst, kind, max_seconds=None):
         subprocess.run(
             ["ffmpeg", "-y", "-v", "error", *trim(max_seconds), "-i", str(src), "-loop", "1", "-t", str(END_CARD_SECONDS), "-i", str(card),
              "-filter_complex", graph, "-map", "[v]", "-map", "[a]", *ENCODE, str(dst)],
-            check=True,
+            check=True, creationflags=subprocess.CREATE_NO_WINDOW,
         )
 
 
@@ -97,5 +97,5 @@ def corner_label(src, dst, max_seconds=None):
         subprocess.run(
             ["ffmpeg", "-y", "-v", "error", *trim(max_seconds), "-i", str(src), "-i", str(label), "-filter_complex", "[0:v][1:v]overlay=0:0,format=yuv420p[v]",
              "-map", "[v]", "-map", "0:a?", *ENCODE, str(dst)],
-            check=True,
+            check=True, creationflags=subprocess.CREATE_NO_WINDOW,
         )

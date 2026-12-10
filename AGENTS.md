@@ -19,7 +19,7 @@
 - Ideas on hold: Reddit posting log, best-time hint.
 
 ## Native video
-- YouTube blocks yt-dlp on GitHub-hosted runners, so `pc/prepare_media.py` runs on the user's PC (Task Scheduler: wake at 5:45 / 6:45 + at log on). Use `C:\Program Files\Python311\python.exe` (has Pillow); tools from winget (yt-dlp 2026.11.23, FFmpeg 9.1, Deno 2.9.8) are found via `%LOCALAPPDATA%\Microsoft\WinGet`.
+- YouTube blocks yt-dlp on GitHub-hosted runners, so `pc/prepare_media.py` runs on the user's PC via the "RK Poster - prepare videos" task (`pc/install_task.ps1`: wake at 5:45 / 6:45 + at log on, Interactive logon so no stored password; the user signs in with a PIN, which Task Scheduler can't use). Runs hidden with pythonw.exe. Use `C:\Program Files\Python311\python.exe` (has Pillow); tools from winget (yt-dlp 2026.11.23, FFmpeg 9.1, Deno 2.9.8) are found via `%LOCALAPPDATA%\Microsoft\WinGet`.
 - For drafts from the last `media.days` (config), it downloads the Short (or a 30 s teaser of a long video: YouTube "most replayed" peak if available, else 10% in), renders `<id>_endcard.mp4` and `<id>_corner.mp4` (`pc/render.py`, Pillow graphics + ffmpeg), uploads them to the `media` GitHub release, deletes older clips, and dispatches the workflow with `redeploy=true`. It then polls `media/index.json` and re-dispatches if a queued run got replaced.
 - The deploy job copies release clips into `site/media/` + writes `media/index.json` (same-origin so the Web Share API can fetch them). `site/media/` is gitignored.
 - Token: fine-grained PAT (Contents + Actions read/write on this repo) in Windows Credential Manager, generic credential `RKPoster-GitHub`. Logs: `%LOCALAPPDATA%\RKPoster\logs\prepare.log`.
