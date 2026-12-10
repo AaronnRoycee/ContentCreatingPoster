@@ -8,7 +8,10 @@ $python = "C:\Program Files\Python311\python.exe"
 $script = Join-Path $PSScriptRoot "prepare_media.py"
 $user = "$env:USERDOMAIN\$env:USERNAME"
 
-$cred = Get-Credential -UserName $user -Message "Your Windows sign-in password (for a Microsoft account, your Microsoft password, not your PIN). It is stored by Windows so the task can run while the PC is locked or after a restart."
+Write-Host "Enter the Windows sign-in password for $user (for a Microsoft account, your Microsoft password, not your PIN)."
+Write-Host "Windows stores it so the task can run while the PC is locked or after a restart. Nothing shows while you type."
+$secure = Read-Host -AsSecureString "Password"
+$cred = New-Object System.Management.Automation.PSCredential($user, $secure)
 
 $action = New-ScheduledTaskAction -Execute $python -Argument "`"$script`"" -WorkingDirectory $PSScriptRoot
 $triggers = @(
