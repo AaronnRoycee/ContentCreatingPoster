@@ -27,3 +27,7 @@
 ## Cache busting
 - iPhone home-screen apps can keep an old `index.html`/`app.js`. `check_feed.py` stamps `?v=<hash of app.js+style.css>` into `site/index.html` and writes `app_version` to `drafts.json`; `app.js` reloads once if they differ. Run `python scripts/check_feed.py` after editing the page so the stamp is updated (CI also does it).
 - Keep `drafts.json` backward compatible when renaming fields, since a stale page may read new data before it reloads.
+
+## Auto topics
+- Titles shaped "Mini <Topic> <emoji / : / - / double space> …" create a topic automatically (stored in `data/state.json` → `topics`), e.g. "Mini Dallas 🏙️" → Dallas, #Dallas, Popular-posts search with min_faves 100. Known `games` in config match first. To customize an auto topic (handle, search, min_faves), move it from state.json into `config.json` → `games`.
+- Reply log (`rk-reply-log` in localStorage, 90 days) records topic + whether a link was used; the Reply tab shows today and last-7-days per topic.

@@ -57,3 +57,7 @@ textarea.field { resize:vertical; }
 .kind { font-size:12px; font-weight:700; padding:2px 8px; border-radius:6px; margin-right:6px; }
 .kind-short { background:#ff0033; color:#fff; }
 .kind-video { background:#33333d; color:#fff; }
+.stats summary { cursor:pointer; color:var(--muted); font-size:14px; }
+.stats { display:grid; gap:6px; }
+.stats table { width:100%; border-collapse:collapse; font-size:14px; }
+.stats td { padding:4px 6px 4px 0; border-top:1px solid #2a2a33; vertical-align:top; }

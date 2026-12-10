@@ -33,5 +33,17 @@
   "kinds": {
     "brkJwiB7Uwo": "short",
     "kkq5gSc1vC4": "video"
-  }
+  },
+  "topics": [
+    {
+      "name": "Dallas",
+      "match": [
+        "dallas"
+      ],
+      "hashtag": "#Dallas",
+      "search": "\"Dallas\"",
+      "reply_min_faves": 100,
+      "auto": true
+    }
+  ]
 }

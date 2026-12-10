@@ -91,6 +91,30 @@ def detect_game(title, cfg):
     return next((g for g in cfg.get("games", []) if any(m in lower for m in g["match"])), None)
 
 
+def extract_topic(title):
+    m = re.match(r"\s*Mini\s+(.+)", title, re.IGNORECASE)
+    if not m:
+        return None
+    rest = m.group(1)
+    stop = re.search(r"\s{2,}|[^\w\s.'&-]| - ", rest)
+    name = " ".join((rest[: stop.start()] if stop else rest).split()[:3]).strip(" .-'&")
+    return name or None
+
+
+def ensure_topic(title, cfg, state):
+    if detect_game(title, cfg):
+        return
+    name = extract_topic(title)
+    if not name:
+        return
+    compact = re.sub(r"[^\w]", "", name)
+    hashtag = next((h for h in re.findall(r"#[\w-]+", title) if h[1:].lower() == compact.lower()), f"#{compact}")
+    topic = {"name": name, "match": [name.lower()], "hashtag": hashtag, "search": f'"{name}"', "reply_min_faves": 100, "auto": True}
+    state.setdefault("topics", []).append(topic)
+    cfg["games"].append(topic)
+    print(f"New topic detected: {name} ({hashtag})")
+
+
 def x_hashtags(title, game, cfg):
     skip = {h.lower() for h in cfg["x"].get("fallback_skip_hashtags", [])}
     main = game["hashtag"] if game else next((h for h in re.findall(r"#[\w-]+", title) if h.lower() not in skip), None)
@@ -210,6 +234,13 @@ def main():
         save_json(STATE, state)
         print(f"First run: marked {len(feed)} existing videos as seen. Only newer uploads get drafts.")
     else:
+        cfg["games"] = cfg.get("games", []) + state.get("topics", [])
+        for video in feed:
+            ensure_topic(video["title"], cfg, state)
+        drafts["drafts"] = [
+            build_drafts({k: d[k] for k in ("id", "title", "published")}, d["kind"], cfg) if not d.get("game") and detect_game(d["title"], cfg) else d
+            for d in drafts["drafts"]
+        ]
         seen = set(state["seen"])
         launched = datetime.fromisoformat(state["launched_at"])
         for video in reversed(feed):

@@ -220,10 +220,56 @@ function swapVideo(g, newId) {
   else suggestReply(false);
 }
 
-function todayKey() {
-  return `rk-replies-${new Intl.DateTimeFormat("en-CA", { timeZone: data.timezone }).format(new Date())}`;
+const LOG_KEY = "rk-reply-log";
+const dayOf = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: data.timezone }).format(new Date(d));
+const replyLog = () => JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
+const repliesToday = () => replyLog().filter((e) => dayOf(e.t) === dayOf(Date.now())).length;
+
+function logReply(topic, withLink) {
+  const cutoff = Date.now() - 90 * 864e5;
+  const log = replyLog().filter((e) => new Date(e.t) >= cutoff);
+  log.push({ t: new Date().toISOString(), topic, link: withLink });
+  localStorage.setItem(LOG_KEY, JSON.stringify(log));
 }
-const repliesToday = () => Number(localStorage.getItem(todayKey()) || 0);
+
+function migrateOldCounts() {
+  const log = replyLog();
+  for (const k of Object.keys(localStorage).filter((k) => /^rk-replies-\d{4}-\d{2}-\d{2}$/.test(k))) {
+    const day = k.slice(11);
+    for (let i = 0; i < Number(localStorage.getItem(k)); i++) log.push({ t: `${day}T18:00:00Z`, topic: null, link: false });
+    localStorage.removeItem(k);
+  }
+  localStorage.setItem(LOG_KEY, JSON.stringify(log));
+}
+
+function countBy(entries) {
+  const m = {};
+  for (const e of entries) m[e.topic || "Untracked"] = (m[e.topic || "Untracked"] || 0) + 1;
+  return Object.entries(m).sort((a, b) => b[1] - a[1]);
+}
+
+function statsHtml(goal) {
+  const log = replyLog();
+  const today = dayOf(Date.now());
+  const todays = log.filter((e) => dayOf(e.t) === today);
+  const chips = (entries) => countBy(entries).map(([t, n]) => `<span class="chip">${esc(t)} ${n}</span>`).join("") || '<span class="meta">None yet</span>';
+  const days = [...Array(7)].map((_, i) => dayOf(Date.now() - i * 864e5));
+  const week = log.filter((e) => days.includes(dayOf(e.t)));
+  const fmtDay = (d) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }).format(new Date(`${d}T12:00:00Z`));
+  return `
+    <div class="reply-count">Replies today: <b>${todays.length}</b> / ${goal} <span class="meta">· quality beats quantity</span></div>
+    <div class="chips">${chips(todays)}</div>
+    <details class="stats">
+      <summary>Reply stats · last 7 days: <b>${week.length}</b></summary>
+      <div class="meta">By game / topic</div>
+      <div class="chips">${chips(week)}</div>
+      <table>${days.map((d) => {
+        const e = log.filter((x) => dayOf(x.t) === d);
+        return `<tr><td>${fmtDay(d)}</td><td><b>${e.length}</b></td><td class="meta">${countBy(e).map(([t, n]) => `${esc(t)} ${n}`).join(" · ")}</td></tr>`;
+      }).join("")}</table>
+      <div class="meta">Saved on this device only.</div>
+    </details>`;
+}
 
 function suggestReply(next) {
   const cfg = data.reply;
@@ -261,14 +307,13 @@ function renderReply() {
   }
   const g = cfg.games[reply.game];
   if (!reply.text) suggestReply(false);
-  const count = repliesToday();
   list.innerHTML = `
   <section class="card body">
-    <div class="reply-count">Replies today: <b>${count}</b> / ${cfg.daily_goal} <span class="meta">· quality beats quantity</span></div>
+    ${statsHtml(cfg.daily_goal)}
   </section>
   <section class="card body">
     <h2>1 · Find a post</h2>
-    <p class="meta">Reply early to official posts and to popular posts about your games.</p>
+    <p class="meta">Reply early to official posts and to popular posts about your games and topics. New topics from your titles (like "Mini Dallas") are added automatically.</p>
     ${cfg.games.map((x) => `
       <div class="game-block">
         <div class="title">${esc(x.name)}</div>
@@ -280,7 +325,7 @@ function renderReply() {
     <p class="meta">In X, tap Share on the post → Copy link, then paste it here.</p>
     <input id="replyUrl" class="field" type="url" inputmode="url" placeholder="https://x.com/…/status/…" value="${esc(reply.postUrl || "")}">
     <div id="replyStatus" class="hint"></div>
-    <label class="meta">Game
+    <label class="meta">Game / topic
       <select id="replyGame" class="field">${cfg.games.map((x, i) => `<option value="${i}" ${i === reply.game ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
     </label>
     <label class="tag-toggle"><input type="checkbox" id="replyLink" ${reply.withLink && g.videos.length ? "checked" : ""} ${g.videos.length ? "" : "disabled"}>
@@ -349,10 +394,11 @@ list.addEventListener("click", (e) => {
       e.preventDefault();
       return toast("Paste a post link first");
     }
-    localStorage.setItem(todayKey(), String(repliesToday() + 1));
     const g = data.reply.games[reply.game];
     const v = currentVideo(g);
-    if (v && reply.text.includes(v.link)) markUsed(v.id);
+    const linked = Boolean(v && reply.text.includes(v.link));
+    if (linked) markUsed(v.id);
+    logReply(g.name, linked);
     setTimeout(() => {
       reply.postUrl = "";
       reply.postId = "";
@@ -372,6 +418,7 @@ async function load() {
       return;
     }
     data.drafts.forEach(autoMove);
+    migrateOldCounts();
     saveDone();
   } catch {
     list.innerHTML = '<p class="empty">Could not load drafts. Pull to refresh.</p>';
