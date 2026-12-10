@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
+    inputs:
+      redeploy:
+        description: "Republish the page even if no drafts changed (used after new video clips are uploaded)"
+        type: boolean
+        default: false
   push:
     branches: [main]
 
@@ -42,7 +47,7 @@ jobs:
 
   deploy:
     needs: check
-    if: needs.check.outputs.changed == 'true' || github.event_name == 'push'
+    if: needs.check.outputs.changed == 'true' || github.event_name == 'push' || inputs.redeploy
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -51,6 +56,14 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: main
+      - name: Add video clips from the media release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p site/media
+          gh release download media --repo "$GITHUB_REPOSITORY" --dir site/media --pattern "*.mp4" || echo "No media release yet"
+          python3 -c "import json, os; json.dump({'files': sorted(f for f in os.listdir('site/media') if f.endswith('.mp4'))}, open('site/media/index.json', 'w'))"
+          du -sh site/media
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -16,7 +16,11 @@
       "#gaming",
       "#gameplay",
       "#shorts"
-    ]
+    ],
+    "video_templates": {
+      "short": "New YouTube Shorts 📲 {title} {hashtags}\nMore on my channel, link in replies 👇",
+      "video": "New Video On My Channel 🎬 {title} {hashtags}\nFull video in replies 👇"
+    }
   },
   "reddit": [
     {
@@ -98,5 +102,12 @@
       "If you like {game}, here's how it looks in miniature 🎬 {link}",
       "Made {game} look like a toy diorama 😄 {link}"
     ]
+  },
+  "media": {
+    "days": 4,
+    "teaser_seconds": 30,
+    "teaser_start_fraction": 0.1,
+    "x_max_seconds": 140,
+    "end_card_seconds": 3
   }
 }

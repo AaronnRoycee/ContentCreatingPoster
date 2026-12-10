@@ -18,11 +18,12 @@
 - Reply tab: free X search links per game/topic, rotating `reply_templates` (link / no_link). User copies the text, posts in X manually, then taps "Track reply" (no post link needed; honor system). Link picker lists every video for the game (drafts + channel feed), least-used first; reply counter and link usage are per device (localStorage).
 - Ideas on hold: Reddit posting log, best-time hint.
 
-## Native video (planned, not built)
-- YouTube blocks yt-dlp from GitHub-hosted runners (datacenter IPs). User's PC is often fully off, so a PC-side downloader at publish time won't work.
-- X free accounts: max 140 s / 512 MB per video. Teaser for long videos: 30 s.
-- GitHub release-asset downloads don't send CORS headers, so the page can't fetch them for the Web Share API; plan is to copy media into the Pages artifact at deploy time (same origin).
-- Leading idea: user runs a PC script when exporting/scheduling videos; it uploads clips to Releases, and the cloud workflow matches them to YouTube uploads by duration once they go public.
+## Native video
+- YouTube blocks yt-dlp on GitHub-hosted runners, so `pc/prepare_media.py` runs on the user's PC (Task Scheduler: wake at 5:45 / 6:45 + at log on). Use `C:\Program Files\Python311\python.exe` (has Pillow); tools from winget (yt-dlp 2026.11.23, FFmpeg 9.1, Deno 2.9.8) are found via `%LOCALAPPDATA%\Microsoft\WinGet`.
+- For drafts from the last `media.days` (config), it downloads the Short (or a 30 s teaser of a long video: YouTube "most replayed" peak if available, else 10% in), renders `<id>_endcard.mp4` and `<id>_corner.mp4` (`pc/render.py`, Pillow graphics + ffmpeg), uploads them to the `media` GitHub release, deletes older clips, and dispatches the workflow with `redeploy=true`. It then polls `media/index.json` and re-dispatches if a queued run got replaced.
+- The deploy job copies release clips into `site/media/` + writes `media/index.json` (same-origin so the Web Share API can fetch them). `site/media/` is gitignored.
+- Token: fine-grained PAT (Contents + Actions read/write on this repo) in Windows Credential Manager, generic credential `RKPoster-GitHub`. Logs: `%LOCALAPPDATA%\RKPoster\logs\prepare.log`.
+- iPhone share sheet: X keeps video + text; Reddit keeps the video only when no text is shared. X free accounts: max 140 s / 512 MB; end-card clips trim the source to 137 s.
 
 ## Cache busting
 - iPhone home-screen apps can keep an old `index.html`/`app.js`. `check_feed.py` stamps `?v=<hash of app.js+style.css>` into `site/index.html` and writes `app_version` to `drafts.json`; `app.js` reloads once if they differ. Run `python scripts/check_feed.py` after editing the page so the stamp is updated (CI also does it).

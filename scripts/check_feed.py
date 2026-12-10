@@ -148,9 +148,15 @@ def build_drafts(video, kind, cfg):
     mention = game.get("x_handle") if game else None
     x_text = fit_x(template, clean, hashtags, link, reserve=x_weight(f" @{mention}") if mention else 0)
     x = {"text": x_text, "intent_url": intent_url(x_text), "mention": mention}
+    tag = lambda text: text.replace(f" {hashtags}\n", f" {hashtags} @{mention}\n", 1) if hashtags else text.replace("\n", f" @{mention}\n", 1)
     if mention:
-        tagged = x_text.replace(f" {hashtags}\n", f" {hashtags} @{mention}\n", 1) if hashtags else x_text.replace("\n", f" @{mention}\n", 1)
+        tagged = tag(x_text)
         x.update({"text_tagged": tagged, "intent_url_tagged": intent_url(tagged)})
+    video_template = cfg["x"].get("video_templates", {}).get(kind)
+    if video_template:
+        x["video_text"] = fit_x(video_template, clean, hashtags, "", reserve=x_weight(f" @{mention}") if mention else 0)
+        if mention:
+            x["video_text_tagged"] = tag(x["video_text"])
     reddit = []
     for dest in cfg["reddit"]:
         title = strip_hashtags(video["title"]) if dest.get("strip_hashtags") else video["title"]

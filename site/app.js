@@ -35,7 +35,8 @@ function xTarget(d) {
   const text = tagged ? d.x.text_tagged : d.x.text;
   return {
     key: `${d.id}:x`,
-    label: "X",
+    group: "x",
+    label: hasMedia(d) && d.x.video_text ? "X · link post" : "X",
     preview: text,
     open: tagged ? d.x.intent_url_tagged : d.x.intent_url,
     cls: "x",
@@ -45,10 +46,38 @@ function xTarget(d) {
   };
 }
 
+const mediaFiles = new Set();
+const fileCache = new Map();
+const endcardOn = (kind) => (localStorage.getItem(`rk-endcard-${kind}`) ?? (kind === "video" ? "1" : "0")) === "1";
+const clipName = (d) => `${d.id}_${endcardOn(d.kind) ? "endcard" : "corner"}.mp4`;
+const hasMedia = (d) => mediaFiles.has(`${d.id}_endcard.mp4`) && mediaFiles.has(`${d.id}_corner.mp4`);
+
+function xVideoTarget(d) {
+  const tagged = d.x.mention && tagOn.has(d.id);
+  const text = tagged ? d.x.video_text_tagged : d.x.video_text;
+  return {
+    key: `${d.id}:xvideo`,
+    group: "x",
+    label: "X · video post",
+    preview: text,
+    share: "x",
+    cls: "x",
+    openLabel: "📤 Share video to X",
+    copies: [["Copy text", text], ["Copy reply link", d.link]],
+    toggle: d.x.mention ? { id: d.id, on: tagged, label: `Tag @${d.x.mention}` } : null,
+    endcard: true,
+    hint: "After posting, reply to your own post with your YouTube link (Copy reply link).",
+  };
+}
+
 function targets(d) {
+  const media = hasMedia(d) && d.x.video_text;
   return [
+    ...(media ? [xVideoTarget(d)] : []),
     xTarget(d),
     ...d.reddit.map((r) => ({
+      group: `reddit:${r.name}`,
+      extraShare: media ? "reddit" : null,
       key: `${d.id}:reddit:${r.name}`,
       label: `Reddit · ${r.name}`,
       preview: `${r.title}\n${r.url}`,
@@ -63,7 +92,7 @@ function targets(d) {
 
 const videoKey = (d) => `${d.id}:video`;
 const isVideoDone = (d) => done.has(videoKey(d));
-const short = (t) => (t.label === "X" ? "X" : t.label.replace("Reddit · ", "").replace("My profile", "Profile"));
+const short = (t) => (t.key.endsWith(":xvideo") ? "X video" : t.key.endsWith(":x") ? "X" : t.label.replace("Reddit · ", "").replace("My profile", "Profile"));
 
 function fmtDate(iso) {
   return new Intl.DateTimeFormat("en-US", { timeZone: data.timezone, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(new Date(iso));
@@ -85,9 +114,14 @@ function cardHtml(d) {
           <h3>${esc(t.label)} ${done.has(t.key) ? '<span class="ok">✓ Done</span>' : ""}</h3>
           <pre>${esc(t.preview)}</pre>
           ${t.toggle ? `<label class="tag-toggle"><input type="checkbox" data-tag="${esc(t.toggle.id)}" ${t.toggle.on ? "checked" : ""}> ${esc(t.toggle.label)} <span class="meta">(now and then, not every post)</span></label>` : ""}
+          ${t.endcard ? `<label class="tag-toggle"><input type="checkbox" data-endcard="${esc(d.kind)}" ${endcardOn(d.kind) ? "checked" : ""}> End card (“${d.kind === "video" ? "Full video" : "More Shorts"} on YouTube”) <span class="meta">off = corner label</span></label>` : ""}
           ${t.hint ? `<div class="hint">${esc(t.hint)}</div>` : ""}
           <div class="row">
-            <a class="btn ${t.cls}" href="${esc(t.open)}" target="_blank" rel="noopener">${t.openLabel}</a>
+            ${t.share
+              ? `<button class="btn ${t.cls}" data-share="${t.share}" data-id="${esc(d.id)}">${t.openLabel}</button>`
+              : `<a class="btn ${t.cls}" href="${esc(t.open)}" target="_blank" rel="noopener">${t.openLabel}</a>`}
+            ${t.extraShare ? `<button class="btn ${t.cls}" data-share="${t.extraShare}" data-id="${esc(d.id)}">📤 Share video</button>` : ""}
+            ${t.endcard ? `<a class="btn" href="media/${esc(clipName(d))}" download>⬇ Save video</a>` : ""}
             ${t.copies.map(([l, v]) => `<button class="btn" data-copy="${esc(v)}">${l}</button>`).join("")}
             <button class="btn done-btn" data-done="${esc(t.key)}">${done.has(t.key) ? "Undo" : "Mark done"}</button>
           </div>
@@ -141,10 +175,50 @@ function render() {
 }
 
 function autoMove(d) {
-  if (targets(d).every((t) => done.has(t.key))) done.add(videoKey(d));
+  const groups = new Map();
+  for (const t of targets(d)) groups.set(t.group || t.key, (groups.get(t.group || t.key) || false) || done.has(t.key));
+  if ([...groups.values()].every(Boolean)) done.add(videoKey(d));
+}
+
+async function loadClip(name) {
+  if (!fileCache.has(name)) {
+    const r = await fetch(`media/${name}`);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    fileCache.set(name, new File([await r.blob()], name, { type: "video/mp4" }));
+  }
+  return fileCache.get(name);
+}
+
+async function shareVideo(btn) {
+  const d = data.drafts.find((x) => x.id === btn.dataset.id);
+  const name = clipName(d);
+  const label = btn.textContent;
+  const cached = fileCache.has(name);
+  let file;
+  try {
+    if (!cached) btn.textContent = "Loading video…";
+    file = await loadClip(name);
+  } catch (e) {
+    btn.textContent = label;
+    return toast("Could not load the video");
+  }
+  const tagged = d.x.mention && tagOn.has(d.id);
+  const payload = btn.dataset.share === "x" ? { files: [file], text: tagged ? d.x.video_text_tagged : d.x.video_text } : { files: [file] };
+  if (!navigator.canShare || !navigator.canShare({ files: [file] })) {
+    btn.textContent = label;
+    return toast("This browser can't share videos. Use Save video.");
+  }
+  try {
+    await navigator.share(payload);
+    btn.textContent = label;
+  } catch (e) {
+    btn.textContent = e.name === "NotAllowedError" ? "Ready, tap again to share" : label;
+  }
 }
 
 list.addEventListener("click", (e) => {
+  const sh = e.target.closest("[data-share]");
+  if (sh) return shareVideo(sh);
   const c = e.target.closest("[data-copy]");
   if (c) return copy(c.dataset.copy);
   const t = e.target.closest("[data-done]");
@@ -168,6 +242,10 @@ list.addEventListener("click", (e) => {
   }
 });
 list.addEventListener("change", (e) => {
+  if (e.target.dataset.endcard) {
+    localStorage.setItem(`rk-endcard-${e.target.dataset.endcard}`, e.target.checked ? "1" : "0");
+    return render();
+  }
   const id = e.target.dataset.tag;
   if (!id) return;
   e.target.checked ? tagOn.add(id) : tagOn.delete(id);
@@ -415,6 +493,11 @@ async function load() {
   try {
     const r = await fetch(`drafts.json?t=${Date.now()}`, { cache: "no-store" });
     data = await r.json();
+    try {
+      const m = await fetch(`media/index.json?t=${Date.now()}`, { cache: "no-store" });
+      mediaFiles.clear();
+      if (m.ok) (await m.json()).files.forEach((f) => mediaFiles.add(f));
+    } catch {}
     if (data.app_version && data.app_version !== APP_VERSION && sessionStorage.getItem("rk-reloaded") !== data.app_version) {
       sessionStorage.setItem("rk-reloaded", data.app_version);
       location.replace(`./?v=${data.app_version}${location.hash}`);
