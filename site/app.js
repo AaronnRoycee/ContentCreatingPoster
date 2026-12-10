@@ -180,7 +180,7 @@ window.addEventListener("hashchange", () => {
 
 const REPLY_IDX_KEY = "rk-reply-idx";
 const USED_KEY = "rk-reply-used";
-const reply = { game: 0, withLink: false, text: "", postId: "", videoId: "" };
+const reply = { game: 0, withLink: false, text: "", videoId: "" };
 const usedMap = () => JSON.parse(localStorage.getItem(USED_KEY) || "{}");
 const usedCount = (id) => usedMap()[id]?.count || 0;
 
@@ -225,11 +225,41 @@ const dayOf = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: data.timezone 
 const replyLog = () => JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
 const repliesToday = () => replyLog().filter((e) => dayOf(e.t) === dayOf(Date.now())).length;
 
-function logReply(topic, withLink) {
+function logReply(entry) {
   const cutoff = Date.now() - 90 * 864e5;
   const log = replyLog().filter((e) => new Date(e.t) >= cutoff);
-  log.push({ t: new Date().toISOString(), topic, link: withLink });
+  log.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, t: new Date().toISOString(), ...entry });
   localStorage.setItem(LOG_KEY, JSON.stringify(log));
+}
+
+function deleteReply(id) {
+  const log = replyLog();
+  const entry = log.find((e) => e.id === id);
+  if (!entry) return;
+  if (entry.link && entry.videoId) {
+    const m = usedMap();
+    if (m[entry.videoId] && --m[entry.videoId].count <= 0) delete m[entry.videoId];
+    localStorage.setItem(USED_KEY, JSON.stringify(m));
+  }
+  localStorage.setItem(LOG_KEY, JSON.stringify(log.filter((e) => e.id !== id)));
+}
+
+function historyHtml() {
+  const log = replyLog().filter((e) => e.text).reverse();
+  if (!log.length) return "";
+  const fmt = new Intl.DateTimeFormat("en-US", { timeZone: data.timezone, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return `
+  <section class="card body">
+    <details class="stats">
+      <summary>Tracked replies · <b>${log.length}</b></summary>
+      ${log.slice(0, 30).map((e) => `
+        <div class="history-item">
+          <div class="meta">${fmt.format(new Date(e.t))} · ${esc(e.topic || "Untracked")}${e.link ? ' · <span class="ok">🔗 link</span>' : ""}</div>
+          <div class="history-text">${esc(e.text)}</div>
+          <button class="btn done-btn small" data-del-reply="${esc(e.id)}">Delete</button>
+        </div>`).join("")}
+    </details>
+  </section>`;
 }
 
 function migrateOldCounts() {
@@ -282,23 +312,6 @@ function suggestReply(next) {
   reply.text = pool[idx % pool.length].replaceAll("{game}", g.name).replaceAll("{link}", canLink ? video.link : "");
 }
 
-function parsePostId(url) {
-  const m = String(url).match(/(?:x|twitter)\.com\/[^/]+\/status(?:es)?\/(\d+)/i);
-  return m ? m[1] : "";
-}
-
-function replyIntent() {
-  return "https://x.com/intent/post?" + new URLSearchParams({ in_reply_to: reply.postId, text: reply.text }).toString().replace(/\+/g, "%20");
-}
-
-function updateReplyControls() {
-  const btn = document.getElementById("replyGo");
-  if (!btn) return;
-  btn.href = reply.postId ? replyIntent() : "#reply";
-  btn.classList.toggle("disabled", !reply.postId);
-  document.getElementById("replyStatus").textContent = reply.postId ? "✓ Post found" : document.getElementById("replyUrl").value ? "That doesn't look like an X post link" : "";
-}
-
 function renderReply() {
   const cfg = data.reply;
   if (!cfg || !cfg.games.length) {
@@ -322,9 +335,7 @@ function renderReply() {
   </section>
   <section class="card body">
     <h2>2 · Write your reply</h2>
-    <p class="meta">In X, tap Share on the post → Copy link, then paste it here.</p>
-    <input id="replyUrl" class="field" type="url" inputmode="url" placeholder="https://x.com/…/status/…" value="${esc(reply.postUrl || "")}">
-    <div id="replyStatus" class="hint"></div>
+    <p class="meta">Pick the game/topic, copy the reply and post it in X, then tap Track reply.</p>
     <label class="meta">Game / topic
       <select id="replyGame" class="field">${cfg.games.map((x, i) => `<option value="${i}" ${i === reply.game ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
     </label>
@@ -342,20 +353,13 @@ function renderReply() {
       <button class="btn" id="replyShuffle">🔀 New suggestion</button>
       <button class="btn" data-copy-reply>Copy text</button>
     </div>
-    <a id="replyGo" class="btn x" target="_blank" rel="noopener">Reply on X</a>
-  </section>`;
-  updateReplyControls();
+    <button class="btn track-btn" id="replyTrack">✓ Track reply</button>
+  </section>
+  ${historyHtml()}`;
 }
 
 list.addEventListener("input", (e) => {
-  if (e.target.id === "replyUrl") {
-    reply.postUrl = e.target.value;
-    reply.postId = parsePostId(e.target.value);
-    updateReplyControls();
-  } else if (e.target.id === "replyText") {
-    reply.text = e.target.value;
-    updateReplyControls();
-  }
+  if (e.target.id === "replyText") reply.text = e.target.value;
 });
 list.addEventListener("change", (e) => {
   if (e.target.id === "replyGame") {
@@ -389,22 +393,21 @@ list.addEventListener("click", (e) => {
     renderReply();
   } else if (e.target.closest("[data-copy-reply]")) {
     copy(reply.text);
-  } else if (e.target.id === "replyGo") {
-    if (!reply.postId) {
-      e.preventDefault();
-      return toast("Paste a post link first");
-    }
+  } else if (e.target.id === "replyTrack") {
     const g = data.reply.games[reply.game];
     const v = currentVideo(g);
-    const linked = Boolean(v && reply.text.includes(v.link));
+    const text = reply.text.trim();
+    if (!text) return toast("Write a reply first");
+    const linked = Boolean(v && text.includes(v.link));
     if (linked) markUsed(v.id);
-    logReply(g.name, linked);
-    setTimeout(() => {
-      reply.postUrl = "";
-      reply.postId = "";
-      suggestReply(true);
-      if (route().view === "reply") renderReply();
-    }, 500);
+    logReply({ topic: g.name, link: linked, text, videoId: linked ? v.id : null, url: linked ? v.link : null });
+    toast("Reply tracked ✓");
+    suggestReply(true);
+    renderReply();
+  } else if (e.target.closest("[data-del-reply]")) {
+    deleteReply(e.target.closest("[data-del-reply]").dataset.delReply);
+    toast("Deleted");
+    renderReply();
   }
 });
 

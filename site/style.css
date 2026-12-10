@@ -61,3 +61,7 @@ textarea.field { resize:vertical; }
 .stats { display:grid; gap:6px; }
 .stats table { width:100%; border-collapse:collapse; font-size:14px; }
 .stats td { padding:4px 6px 4px 0; border-top:1px solid #2a2a33; vertical-align:top; }
+.track-btn { background:#16a34a; }
+.history-item { border-top:1px solid #2a2a33; padding-top:8px; display:grid; gap:4px; }
+.history-text { font-size:14px; white-space:pre-wrap; word-break:break-word; }
+.btn.small { flex:0 0 auto; justify-self:start; min-width:0; padding:6px 12px; font-size:13px; }

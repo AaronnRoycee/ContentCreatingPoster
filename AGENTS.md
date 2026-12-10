@@ -15,7 +15,7 @@
 - `config.json` → `games`: title keywords (`match`), X hashtag, official X handle, `search` query + `reply_min_faves` for the Reply tab. X drafts use the game hashtag + `always_hashtags` (#TiltShift); unknown games fall back to the first title hashtag.
 - Verified handles (Dec 2026): @humanitzgame, @ARCRaidersGame, @RockstarGames, @Battlefield. Reddit blocks automated reads of subreddit rules, so rules aren't stored; drafts link to each sub's rules page.
 - Game-specific subreddit drafts were removed at the user's request (they pick subreddits via "Pick a subreddit").
-- Reply tab: free X search links per game, paste a post link → `x.com/intent/post?in_reply_to=<id>` with rotating `reply_templates` (link / no_link). Link picker lists every video for the game (drafts + channel feed), least-used first; reply counter and link usage are per device (localStorage).
+- Reply tab: free X search links per game/topic, rotating `reply_templates` (link / no_link). User copies the text, posts in X manually, then taps "Track reply" (no post link needed; honor system). Link picker lists every video for the game (drafts + channel feed), least-used first; reply counter and link usage are per device (localStorage).
 - Ideas on hold: Reddit posting log, best-time hint.
 
 ## Native video (planned, not built)
@@ -30,4 +30,4 @@
 
 ## Auto topics
 - Titles shaped "Mini <Topic> <emoji / : / - / double space> …" create a topic automatically (stored in `data/state.json` → `topics`), e.g. "Mini Dallas 🏙️" → Dallas, #Dallas, Popular-posts search with min_faves 100. Known `games` in config match first. To customize an auto topic (handle, search, min_faves), move it from state.json into `config.json` → `games`.
-- Reply log (`rk-reply-log` in localStorage, 90 days) records topic + whether a link was used; the Reply tab shows today and last-7-days per topic.
+- Reply log (`rk-reply-log` in localStorage, 90 days) records topic, text, link/video used, and time; entries can be deleted (also undoes the link usage count); the Reply tab shows today and last-7-days per topic.
