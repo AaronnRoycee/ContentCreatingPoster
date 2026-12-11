@@ -205,18 +205,19 @@ def make_clips(video, token, release, assets, cfg):
 def handle_requests(videos, token, release, assets, cfg):
     owner = REPO.split("/")[0]
     issues = api("GET", f"/issues?state=open&creator={owner}&per_page=100", token)
-    changed = False
+    ready = set()
     for issue in (i for i in issues if i["title"].startswith("clip:") and "pull_request" not in i):
         video = videos.get(issue["title"][5:].strip())
         if not video:
             note = "That video isn't in the channel's public video list, so no clip was made."
         elif all(n in assets for n in clip_names(video["id"])) or make_clips(video, token, release, assets, cfg):
-            note, changed = "Clip ready. It shows up on the page in a minute or two and is kept for 3 days.", True
+            note = "Clip ready. It shows up on the page in a minute or two and is kept for 3 days."
+            ready.add(video["id"])
         else:
             continue
         api("POST", f"/issues/{issue['number']}/comments", token, {"body": note})
         api("PATCH", f"/issues/{issue['number']}", token, {"state": "closed"})
-    return changed
+    return ready
 
 
 def library_keep(token, assets, cfg):
@@ -259,11 +260,12 @@ def main():
         if not all(n in assets for n in clip_names(draft["id"])):
             changed |= make_clips(draft, token, release, assets, cfg)
 
-    if handle_requests(videos, token, release, assets, cfg):
-        changed = True
+    ready = handle_requests(videos, token, release, assets, cfg)
+    changed |= bool(ready)
 
     assets = list_assets()
-    wanted = {n for d in recent for n in clip_names(d["id"])} | {n for vid in library_keep(token, assets, cfg) for n in clip_names(vid)}
+    keep = {d["id"] for d in recent} | ready | library_keep(token, assets, cfg)
+    wanted = {n for vid in keep for n in clip_names(vid)}
     for name, asset in assets.items():
         if name not in wanted:
             api("DELETE", f"/releases/assets/{asset['id']}", token)
