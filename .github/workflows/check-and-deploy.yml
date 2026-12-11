@@ -26,11 +26,29 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       changed: ${{ steps.commit.outputs.changed }}
+      catalog: ${{ steps.catalog.outputs.changed }}
     steps:
       - uses: actions/checkout@v5
         with:
           ref: main
+      - name: Get the saved video catalog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download media --repo "$GITHUB_REPOSITORY" --pattern catalog.json --dir site --clobber || echo "No saved catalog yet"
+          [ -f site/catalog.json ] && cp site/catalog.json "$RUNNER_TEMP/catalog-before.json" || true
       - run: python3 scripts/check_feed.py
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      - id: catalog
+        name: Save the video catalog if it was refreshed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f site/catalog.json ] && ! cmp -s site/catalog.json "$RUNNER_TEMP/catalog-before.json"; then
+            gh release upload media site/catalog.json --repo "$GITHUB_REPOSITORY" --clobber
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
       - id: commit
         run: |
           if [ -z "$(git status --porcelain data site)" ]; then
@@ -47,7 +65,7 @@ jobs:
 
   deploy:
     needs: check
-    if: needs.check.outputs.changed == 'true' || github.event_name == 'push' || inputs.redeploy
+    if: needs.check.outputs.changed == 'true' || needs.check.outputs.catalog == 'true' || github.event_name == 'push' || inputs.redeploy
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -56,12 +74,13 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: main
-      - name: Add video clips from the media release
+      - name: Add video clips and catalog from the media release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p site/media
-          gh release download media --repo "$GITHUB_REPOSITORY" --dir site/media --pattern "*.mp4" || echo "No media release yet"
+          gh release download media --repo "$GITHUB_REPOSITORY" --dir site/media --pattern "*.mp4" || echo "No clips yet"
+          gh release download media --repo "$GITHUB_REPOSITORY" --dir site --pattern catalog.json --clobber || echo "No catalog yet"
           python3 -c "import json, os; json.dump({'files': sorted(f for f in os.listdir('site/media') if f.endswith('.mp4'))}, open('site/media/index.json', 'w'))"
           du -sh site/media
       - uses: actions/configure-pages@v5

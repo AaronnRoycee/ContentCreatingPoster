@@ -65,3 +65,6 @@ textarea.field { resize:vertical; }
 .history-item { border-top:1px solid #2a2a33; padding-top:8px; display:grid; gap:4px; }
 .history-text { font-size:14px; white-space:pre-wrap; word-break:break-word; }
 .btn.small { flex:0 0 auto; justify-self:start; min-width:0; padding:6px 12px; font-size:13px; }
+.lib-filters { display:grid; gap:8px; }
+.lib-filters .row .field { flex:1; margin-top:0; }
+.chip.warn { color:#fbbf24; background:#2a2310; }

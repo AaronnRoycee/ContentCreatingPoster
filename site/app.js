@@ -98,7 +98,7 @@ function fmtDate(iso) {
   return new Intl.DateTimeFormat("en-US", { timeZone: data.timezone, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(new Date(iso));
 }
 
-function cardHtml(d) {
+function cardHtml(d, opts = {}) {
   const ts = targets(d);
   const vDone = isVideoDone(d);
   return `
@@ -126,7 +126,7 @@ function cardHtml(d) {
             <button class="btn done-btn" data-done="${esc(t.key)}">${done.has(t.key) ? "Undo" : "Mark done"}</button>
           </div>
         </section>`).join("")}
-      <button class="btn move-btn" data-video="${esc(d.id)}">${vDone ? "↩ Move back to To post" : "✓ Move to Done"}</button>
+      ${opts.library ? requestHtml(d) : `<button class="btn move-btn" data-video="${esc(d.id)}">${vDone ? "↩ Move back to To post" : "✓ Move to Done"}</button>`}
     </div>
   </article>`;
 }
@@ -148,18 +148,20 @@ function rowHtml(d) {
 function route() {
   const h = location.hash;
   if (h.startsWith("#v/")) return { view: "video", id: decodeURIComponent(h.slice(3)) };
-  return { view: h === "#done" ? "done" : h === "#reply" ? "reply" : "todo" };
+  if (h.startsWith("#lib/")) return { view: "libvideo", id: decodeURIComponent(h.slice(5)) };
+  return { view: { "#done": "done", "#reply": "reply", "#library": "library" }[h] || "todo" };
 }
 
 function render() {
   const todo = data.drafts.filter((d) => !isVideoDone(d));
   const finished = data.drafts.filter(isVideoDone);
   const r = route();
-  const active = r.view === "video" ? "" : r.view;
+  const active = r.view === "video" ? "" : r.view === "libvideo" ? "library" : r.view;
   tabs.innerHTML = `
     <a href="#todo" class="tab ${active === "todo" ? "active" : ""}">To post <span class="count">${todo.length}</span></a>
     <a href="#done" class="tab ${active === "done" ? "active" : ""}">Done <span class="count">${finished.length}</span></a>
-    <a href="#reply" class="tab ${active === "reply" ? "active" : ""}">Reply</a>`;
+    <a href="#reply" class="tab ${active === "reply" ? "active" : ""}">Reply</a>
+    <a href="#library" class="tab ${active === "library" ? "active" : ""}">Library</a>`;
   if (r.view === "video") {
     const d = data.drafts.find((x) => x.id === r.id);
     list.innerHTML = d
@@ -167,6 +169,8 @@ function render() {
       : '<p class="empty">That video is no longer on the page (older than 30 days).</p><a class="back" href="#done">‹ Back</a>';
   } else if (r.view === "reply") {
     renderReply();
+  } else if (r.view === "library" || r.view === "libvideo") {
+    renderLibrary(r);
   } else if (r.view === "done") {
     list.innerHTML = finished.map(rowHtml).join("") || '<p class="empty">Nothing here yet. Videos move here when you tap "Move to Done" or mark every option done.</p>';
   } else {
@@ -190,7 +194,7 @@ async function loadClip(name) {
 }
 
 async function shareVideo(btn) {
-  const d = data.drafts.find((x) => x.id === btn.dataset.id);
+  const d = findVideo(btn.dataset.id);
   const name = clipName(d);
   const label = btn.textContent;
   const cached = fileCache.has(name);
@@ -225,6 +229,7 @@ list.addEventListener("click", (e) => {
   if (t) {
     const k = t.dataset.done;
     done.has(k) ? done.delete(k) : done.add(k);
+    if (done.has(k)) recordShare(k.split(":")[0]);
     const d = data.drafts.find((x) => k.startsWith(`${x.id}:`));
     if (d && done.has(k)) autoMove(d);
     saveDone();
@@ -254,6 +259,207 @@ list.addEventListener("change", (e) => {
 window.addEventListener("hashchange", () => {
   render();
   window.scrollTo(0, 0);
+});
+
+const REPO = "AaronnRoycee/ContentCreatingPoster";
+const TOKEN_KEY = "rk-gh-token";
+const SHARED_KEY = "rk-lib-shared";
+const lib = { catalog: null, loading: false, q: "", topic: "all", type: "all", sort: "newest", limit: 30, requests: new Set() };
+const sharedMap = () => JSON.parse(localStorage.getItem(SHARED_KEY) || "{}");
+const findVideo = (id) => data.drafts.find((x) => x.id === id) || lib.catalog?.videos.find((x) => x.id === id);
+const compact = (n) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+const topicOf = (v) => v.topic || v.game || "Other";
+
+function recordShare(id) {
+  const m = sharedMap();
+  m[id] = { count: (m[id]?.count || 0) + 1, last: new Date().toISOString() };
+  localStorage.setItem(SHARED_KEY, JSON.stringify(m));
+}
+
+function sharedLabel(id) {
+  const u = sharedMap()[id];
+  if (!u) return '<span class="meta">Never shared</span>';
+  const day = new Intl.DateTimeFormat("en-US", { timeZone: data.timezone, month: "short", day: "numeric" }).format(new Date(u.last));
+  return `<span class="chip">Shared ${u.count}× · ${day}</span>`;
+}
+
+function gh(path, options = {}) {
+  const token = localStorage.getItem(TOKEN_KEY);
+  return fetch(`https://api.github.com/repos/${REPO}${path}`, {
+    ...options,
+    headers: { Accept: "application/vnd.github+json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(options.headers || {}) },
+  });
+}
+
+async function loadRequests() {
+  try {
+    const r = await gh(`/issues?state=open&creator=${REPO.split("/")[0]}&per_page=100`);
+    if (!r.ok) return;
+    lib.requests = new Set((await r.json()).filter((i) => i.title.startsWith("clip:")).map((i) => i.title.slice(5).trim()));
+    if (route().view.startsWith("lib")) render();
+  } catch {}
+}
+
+async function loadCatalog() {
+  if (lib.catalog || lib.loading) return;
+  lib.loading = true;
+  try {
+    const r = await fetch(`catalog.json?t=${Date.now()}`, { cache: "no-store" });
+    lib.catalog = r.ok ? await r.json() : { videos: [] };
+  } catch {
+    lib.catalog = { videos: [] };
+  }
+  lib.loading = false;
+  loadRequests();
+  if (route().view.startsWith("lib")) render();
+}
+
+function requestHtml(d) {
+  if (hasMedia(d)) return '<div class="hint ok">✅ Video clip ready: use the X · video post section above.</div>';
+  if (lib.requests.has(d.id)) return '<div class="hint">⏳ Clip requested. It will be ready after the next morning run (5:45 / 6:45 AM) or when you sign in to your PC.</div>';
+  if (!localStorage.getItem(TOKEN_KEY)) return '<div class="hint">To request a video clip of this video, set up clip requests at the top of the Library tab.</div>';
+  return `<button class="btn move-btn" data-request="${esc(d.id)}">📹 Request video clip</button>
+    <div class="meta">Ready after the next morning run or when you sign in to your PC. Kept for 3 days.</div>`;
+}
+
+function libRowHtml(v) {
+  const status = hasMedia(v) ? '<span class="chip">✅ Clip ready</span>' : lib.requests.has(v.id) ? '<span class="chip warn">⏳ Requested</span>' : "";
+  const date = new Intl.DateTimeFormat("en-US", { timeZone: data.timezone, month: "short", day: "numeric", year: "numeric" }).format(new Date(v.published));
+  return `
+  <a class="done-row" href="#lib/${esc(v.id)}">
+    <img src="${esc(v.thumbnail)}" alt="" loading="lazy">
+    <div class="done-info">
+      <div class="title clamp">${esc(v.title)}</div>
+      <div class="meta">${v.kind === "short" ? "📱 Short" : "🎬 Video"} · ${compact(v.views || 0)} views · ${date}</div>
+      <div class="chips">${sharedLabel(v.id)}${status}</div>
+    </div>
+    <span class="chev">›</span>
+  </a>`;
+}
+
+function filteredLibrary() {
+  const q = lib.q.trim().toLowerCase();
+  const shared = sharedMap();
+  const items = lib.catalog.videos.filter((v) =>
+    (lib.topic === "all" || topicOf(v) === lib.topic) &&
+    (lib.type === "all" || v.kind === lib.type) &&
+    (!q || v.title.toLowerCase().includes(q)));
+  const sorters = {
+    newest: (a, b) => b.published.localeCompare(a.published),
+    oldest: (a, b) => a.published.localeCompare(b.published),
+    views: (a, b) => (b.views || 0) - (a.views || 0),
+    shared: (a, b) => (shared[a.id]?.last || "").localeCompare(shared[b.id]?.last || "") || b.published.localeCompare(a.published),
+  };
+  return items.sort(sorters[lib.sort]);
+}
+
+function tokenHtml() {
+  const set = Boolean(localStorage.getItem(TOKEN_KEY));
+  return `
+  <details class="stats card body" ${set ? "" : "open"}>
+    <summary>⚙️ Clip requests: ${set ? '<span class="ok">set up</span>' : "not set up"}</summary>
+    ${set
+      ? '<button class="btn done-btn small" id="tokenRemove">Remove token from this device</button>'
+      : `<div class="meta">Paste your phone GitHub token (Issues: Read and write on ContentCreatingPoster). It stays on this device only.</div>
+         <input id="tokenInput" class="field" type="password" autocomplete="off" placeholder="github_pat_…">
+         <button class="btn track-btn" id="tokenSave">Save token</button>`}
+  </details>`;
+}
+
+function libListHtml(items) {
+  const rows = items.slice(0, lib.limit).map(libRowHtml).join("");
+  const more = items.length > lib.limit ? `<button class="btn move-btn" id="libMore">Show more (${items.length - lib.limit} left)</button>` : "";
+  return rows + more || '<p class="empty">No videos match.</p>';
+}
+
+function renderLibrary(r) {
+  if (!lib.catalog) {
+    list.innerHTML = '<p class="empty">Loading your videos…</p>';
+    return loadCatalog();
+  }
+  if (r.view === "libvideo") {
+    const v = findVideo(r.id);
+    list.innerHTML = v ? `<a class="back" href="#library">‹ Back to Library</a>${cardHtml(v, { library: true })}` : '<p class="empty">Video not found.</p><a class="back" href="#library">‹ Back</a>';
+    return;
+  }
+  if (!lib.catalog.videos.length) {
+    list.innerHTML = `${tokenHtml()}<p class="empty">Your full video list isn't available yet. It appears once the YouTube API key is set up.</p>`;
+    return;
+  }
+  const topics = [...new Set(lib.catalog.videos.map(topicOf))].sort((a, b) => (a === "Other") - (b === "Other") || a.localeCompare(b));
+  const items = filteredLibrary();
+  const updated = lib.catalog.updated_at
+    ? ` · list updated ${new Intl.DateTimeFormat("en-US", { timeZone: data.timezone, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(lib.catalog.updated_at))}`
+    : "";
+  const opts = (pairs, current) => pairs.map(([v, l]) => `<option value="${v}" ${v === current ? "selected" : ""}>${l}</option>`).join("");
+  list.innerHTML = `
+    ${tokenHtml()}
+    <section class="card body lib-filters">
+      <input id="libSearch" class="field" type="search" placeholder="Search ${lib.catalog.videos.length} videos" value="${esc(lib.q)}">
+      <div class="row">
+        <select id="libTopic" class="field">${opts([["all", "All games / topics"], ...topics.map((t) => [esc(t), esc(t)])], lib.topic === "all" ? "all" : esc(lib.topic))}</select>
+        <select id="libType" class="field">${opts([["all", "Shorts + Videos"], ["short", "Shorts"], ["video", "Videos"]], lib.type)}</select>
+      </div>
+      <select id="libSort" class="field">${opts([["newest", "Newest first"], ["views", "Most viewed"], ["shared", "Least recently shared"], ["oldest", "Oldest first"]], lib.sort)}</select>
+      <div class="meta">${items.length} videos${updated}</div>
+    </section>
+    <div id="libList">${libListHtml(items)}</div>`;
+}
+
+list.addEventListener("input", (e) => {
+  if (e.target.id !== "libSearch") return;
+  lib.q = e.target.value;
+  lib.limit = 30;
+  document.getElementById("libList").innerHTML = libListHtml(filteredLibrary());
+});
+list.addEventListener("change", (e) => {
+  const key = { libTopic: "topic", libType: "type", libSort: "sort" }[e.target.id];
+  if (!key) return;
+  lib[key] = e.target.value;
+  lib.limit = 30;
+  render();
+});
+list.addEventListener("click", async (e) => {
+  if (e.target.id === "libMore") {
+    lib.limit += 30;
+    document.getElementById("libList").innerHTML = libListHtml(filteredLibrary());
+  } else if (e.target.id === "tokenSave") {
+    const value = document.getElementById("tokenInput").value.trim();
+    if (!value) return toast("Paste the token first");
+    localStorage.setItem(TOKEN_KEY, value);
+    const r = await gh("/issues?state=open&per_page=1");
+    if (!r.ok) {
+      localStorage.removeItem(TOKEN_KEY);
+      return toast(`Token didn't work (${r.status})`);
+    }
+    toast("Clip requests set up ✓");
+    loadRequests();
+    render();
+  } else if (e.target.id === "tokenRemove") {
+    localStorage.removeItem(TOKEN_KEY);
+    render();
+  } else if (e.target.closest("[data-request]")) {
+    const btn = e.target.closest("[data-request]");
+    const v = findVideo(btn.dataset.request);
+    btn.disabled = true;
+    btn.textContent = "Sending request…";
+    const r = await gh("/issues", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: `clip:${v.id}`,
+        body: `Clip request from RK Poster for:\n${v.title}\n${v.link}\n\nThe PC picks this up on its next run and closes this issue when the clip is ready.`,
+      }),
+    });
+    if (!r.ok) {
+      btn.disabled = false;
+      btn.textContent = "📹 Request video clip";
+      return toast(r.status === 401 || r.status === 403 ? "Token problem: set it up again" : `Request failed (${r.status})`);
+    }
+    lib.requests.add(v.id);
+    toast("Clip requested ✓");
+    render();
+  }
 });
 
 const REPLY_IDX_KEY = "rk-reply-idx";

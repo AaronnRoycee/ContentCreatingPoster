@@ -1,6 +1,7 @@
 """Check the YouTube RSS feed for new uploads and write share drafts for the page."""
 import hashlib
 import json
+import os
 import re
 import sys
 import time
@@ -15,6 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "config.json"
 STATE = ROOT / "data" / "state.json"
 DRAFTS = ROOT / "site" / "drafts.json"
+CATALOG = ROOT / "site" / "catalog.json"
 INDEX = ROOT / "site" / "index.html"
 
 NS = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015"}
@@ -193,7 +195,7 @@ def x_search_url(query):
     return "https://x.com/search?" + urllib.parse.urlencode({"q": query, "src": "typed_query", "f": "live"}, quote_via=urllib.parse.quote)
 
 
-def build_reply(cfg, drafts, feed, kinds):
+def build_reply(cfg, drafts, feed, kinds, catalog):
     games = []
     for g in cfg.get("games", []):
         videos = [
@@ -205,12 +207,79 @@ def build_reply(cfg, drafts, feed, kinds):
             {"id": v["id"], "title": strip_hashtags(v["title"]), "link": f"https://youtu.be/{v['id']}", "kind": kinds.get(v["id"]), "published": v["published"]}
             for v in feed if v["id"] not in known and detect_game(v["title"], cfg) is g
         ]
+        known = {v["id"] for v in videos}
+        videos += [
+            {"id": v["id"], "title": strip_hashtags(v["title"]), "link": v["link"], "kind": v["kind"], "published": v["published"]}
+            for v in catalog if v["id"] not in known and detect_game(v["title"], cfg) is g
+        ]
         videos.sort(key=lambda v: v["published"], reverse=True)
         searches = [{"label": f"Popular {g['name']} posts", "url": x_search_url(f"{g['search']} min_faves:{g['reply_min_faves']} -filter:replies lang:en")}]
         if g.get("x_handle"):
             searches.insert(0, {"label": f"Latest from @{g['x_handle']}", "url": x_search_url(f"from:{g['x_handle']} -filter:replies")})
         games.append({"name": g["name"], "searches": searches, "videos": videos, "latest": videos[0] if videos else None})
     return {"games": games, "templates": cfg["reply_templates"], "daily_goal": cfg.get("reply_daily_goal", 10)}
+
+
+def yt_api(endpoint, params, key):
+    url = f"https://www.googleapis.com/youtube/v3/{endpoint}?" + urllib.parse.urlencode({**params, "key": key})
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def iso_seconds(value):
+    m = re.fullmatch(r"P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?", value or "")
+    if not m:
+        return 0
+    d, h, mi, sec = (int(x or 0) for x in m.groups())
+    return d * 86400 + h * 3600 + mi * 60 + sec
+
+
+def catalog_kind(video_id, title, duration, known):
+    if known:
+        return known
+    if duration > 180:
+        return "video"
+    try:
+        return "short" if is_short({"id": video_id, "title": title}) else "video"
+    except RuntimeError:
+        return "short" if duration <= 60 else "video"
+
+
+def update_catalog(cfg, key):
+    old = load_json(CATALOG, {"videos": []})
+    age = datetime.now(timezone.utc) - datetime.fromisoformat(old["updated_at"]) if old.get("updated_at") else None
+    if age is not None and age < timedelta(hours=cfg.get("catalog_refresh_hours", 6)):
+        return old
+    try:
+        ids, token = [], None
+        while True:
+            params = {"part": "contentDetails", "playlistId": "UU" + cfg["youtube_channel_id"][2:], "maxResults": 50}
+            page = yt_api("playlistItems", {**params, **({"pageToken": token} if token else {})}, key)
+            ids += [i["contentDetails"]["videoId"] for i in page.get("items", [])]
+            token = page.get("nextPageToken")
+            if not token:
+                break
+        known = {v["id"]: v["kind"] for v in old.get("videos", [])}
+        videos = []
+        for i in range(0, len(ids), 50):
+            batch = yt_api("videos", {"part": "snippet,contentDetails,statistics,status", "id": ",".join(ids[i:i + 50])}, key)
+            for item in batch.get("items", []):
+                sn = item["snippet"]
+                if item["status"].get("privacyStatus") != "public" or sn.get("liveBroadcastContent") == "upcoming":
+                    continue
+                duration = iso_seconds(item["contentDetails"].get("duration"))
+                video = {"id": item["id"], "title": sn["title"], "published": sn["publishedAt"].replace("Z", "+00:00")}
+                entry = build_drafts(video, catalog_kind(item["id"], sn["title"], duration, known.get(item["id"])), cfg)
+                entry.update({"views": int(item["statistics"].get("viewCount", 0)), "duration": duration, "topic": entry["game"] or extract_topic(sn["title"])})
+                videos.append(entry)
+    except (urllib.error.URLError, TimeoutError, KeyError, ValueError) as e:
+        print(f"WARNING: could not refresh the video catalog, keeping the old one: {e}")
+        return old
+    videos.sort(key=lambda v: v["published"], reverse=True)
+    catalog = {"updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "videos": videos}
+    save_json(CATALOG, catalog)
+    print(f"Catalog refreshed: {len(videos)} public videos")
+    return catalog
 
 
 def stamp_app_version():
@@ -277,10 +346,13 @@ def main():
     state["kinds"] = kinds
     save_json(STATE, state)
 
+    key = os.environ.get("YOUTUBE_API_KEY")
+    catalog = update_catalog(cfg, key) if key else load_json(CATALOG, {"videos": []})
+
     cutoff = datetime.now(timezone.utc) - timedelta(days=cfg["keep_days"])
     drafts["timezone"] = cfg["timezone"]
     drafts["app_version"] = stamp_app_version()
-    drafts["reply"] = build_reply(cfg, sorted(drafts["drafts"], key=lambda d: d["published"], reverse=True), feed, kinds)
+    drafts["reply"] = build_reply(cfg, sorted(drafts["drafts"], key=lambda d: d["published"], reverse=True), feed, kinds, catalog["videos"])
     drafts["drafts"] = sorted(
         (d for d in drafts["drafts"] if datetime.fromisoformat(d["published"]) >= cutoff),
         key=lambda d: d["published"],

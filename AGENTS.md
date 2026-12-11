@@ -32,3 +32,8 @@
 ## Auto topics
 - Titles shaped "Mini <Topic> <emoji / : / - / double space> …" create a topic automatically (stored in `data/state.json` → `topics`), e.g. "Mini Dallas 🏙️" → Dallas, #Dallas, Popular-posts search with min_faves 100. Known `games` in config match first. To customize an auto topic (handle, search, min_faves), move it from state.json into `config.json` → `games`.
 - Reply log (`rk-reply-log` in localStorage, 90 days) records topic, text, link/video used, and time; entries can be deleted (also undoes the link usage count); the Reply tab shows today and last-7-days per topic.
+
+## Library (full channel)
+- `check_feed.py` builds `site/catalog.json` (all public videos as full drafts + views/duration/topic) from the YouTube Data API when the `YOUTUBE_API_KEY` secret is set, at most every `catalog_refresh_hours` (6). The catalog (~1 MB for 425 videos) is stored as `catalog.json` on the `media` release, not in git (`site/catalog.json` is gitignored); the workflow downloads it before the check and uploads it if it changed, and the deploy job copies it into Pages.
+- Library tab: search/filter/sort (newest, most viewed, least recently shared), share tracking per device (`rk-lib-shared`), video detail page reuses the draft card.
+- Clip requests: the phone stores a fine-grained token (Issues read/write) in localStorage and opens an issue titled `clip:<videoId>`. `pc/prepare_media.py` only acts on open issues created by the repo owner for videos in the catalog/drafts, makes clips, comments and closes the issue. Requested clips are kept `media.library_days` (3) after the issue closed, newest first, up to `media.library_max_mb` (300). The PC token needs Contents + Actions + Issues read/write.

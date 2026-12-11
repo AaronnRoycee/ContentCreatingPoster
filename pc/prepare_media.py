@@ -92,15 +92,19 @@ def api(method, path, token, data=None, raw=None, content_type=None):
     return json.loads(text) if text else None
 
 
-def fetch_drafts():
+def fetch_page_json(name):
     for attempt in range(10):
         try:
-            with urllib.request.urlopen(f"{PAGES}/drafts.json?t={int(time.time())}", timeout=30) as r:
-                return json.loads(r.read().decode("utf-8"))["drafts"]
+            with urllib.request.urlopen(f"{PAGES}/{name}?t={int(time.time())}", timeout=30) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+            raise
         except (urllib.error.URLError, TimeoutError) as e:
             log.info(f"Network not ready ({e}), retrying in 15 s")
             time.sleep(15)
-    fail("Could not reach the drafts page")
+    fail(f"Could not reach {name} on the page")
 
 
 def get_release(token):
@@ -181,39 +185,92 @@ def republish(token, wanted):
     log.info("Page did not update yet; the next run will try again")
 
 
+def clip_names(video_id):
+    return [f"{video_id}_{s}.mp4" for s in STYLES]
+
+
+def make_clips(video, token, release, assets, cfg):
+    for n in clip_names(video["id"]):
+        if n in assets:
+            api("DELETE", f"/releases/assets/{assets.pop(n)['id']}", token)
+    log.info(f"Preparing {video['kind']}: {video['title']}")
+    try:
+        prepare(video, token, release, cfg)
+        return True
+    except (subprocess.CalledProcessError, urllib.error.URLError) as e:
+        log.info(f"  FAILED, will retry next run: {e}")
+        return False
+
+
+def handle_requests(videos, token, release, assets, cfg):
+    owner = REPO.split("/")[0]
+    issues = api("GET", f"/issues?state=open&creator={owner}&per_page=100", token)
+    changed = False
+    for issue in (i for i in issues if i["title"].startswith("clip:") and "pull_request" not in i):
+        video = videos.get(issue["title"][5:].strip())
+        if not video:
+            note = "That video isn't in the channel's public video list, so no clip was made."
+        elif all(n in assets for n in clip_names(video["id"])) or make_clips(video, token, release, assets, cfg):
+            note, changed = "Clip ready. It shows up on the page in a minute or two and is kept for 3 days.", True
+        else:
+            continue
+        api("POST", f"/issues/{issue['number']}/comments", token, {"body": note})
+        api("PATCH", f"/issues/{issue['number']}", token, {"state": "closed"})
+    return changed
+
+
+def library_keep(token, assets, cfg):
+    owner = REPO.split("/")[0]
+    since = datetime.now(timezone.utc) - timedelta(days=cfg["library_days"])
+    issues = api("GET", f"/issues?state=closed&creator={owner}&since={since.isoformat(timespec='seconds')}&per_page=100", token)
+    requested = sorted(
+        ((i["closed_at"], i["title"][5:].strip()) for i in issues
+         if i["title"].startswith("clip:") and i.get("closed_at") and datetime.fromisoformat(i["closed_at"].replace("Z", "+00:00")) >= since),
+        reverse=True,
+    )
+    keep, total = set(), 0
+    for _, video_id in requested:
+        names = clip_names(video_id)
+        size = sum(assets[n]["size"] for n in names if n in assets)
+        if not size or video_id in keep:
+            continue
+        if total + size > cfg["library_max_mb"] * 1e6:
+            break
+        keep.add(video_id)
+        total += size
+    return keep
+
+
 def main():
     setup()
     cfg = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))["media"]
     token = read_token()
-    drafts = fetch_drafts()
+    drafts = fetch_page_json("drafts.json")["drafts"]
+    catalog = (fetch_page_json("catalog.json") or {}).get("videos", [])
+    videos = {v["id"]: v for v in catalog + drafts}
     cutoff = datetime.now(timezone.utc) - timedelta(days=cfg["days"])
     recent = [d for d in drafts if datetime.fromisoformat(d["published"]) >= cutoff]
     release = get_release(token)
-    assets = {a["name"]: a for a in api("GET", f"/releases/{release['id']}/assets?per_page=100", token)}
-    wanted = {f"{d['id']}_{s}.mp4" for d in recent for s in STYLES}
+    list_assets = lambda: {a["name"]: a for a in api("GET", f"/releases/{release['id']}/assets?per_page=100", token) if a["name"].endswith(".mp4")}
+    assets = list_assets()
     changed = False
 
     for draft in recent:
-        names = [f"{draft['id']}_{s}.mp4" for s in STYLES]
-        if all(n in assets for n in names):
-            continue
-        for n in names:
-            if n in assets:
-                api("DELETE", f"/releases/assets/{assets[n]['id']}", token)
-        log.info(f"Preparing {draft['kind']}: {draft['title']}")
-        try:
-            prepare(draft, token, release, cfg)
-            changed = True
-        except (subprocess.CalledProcessError, urllib.error.URLError) as e:
-            log.info(f"  FAILED, will retry next run: {e}")
+        if not all(n in assets for n in clip_names(draft["id"])):
+            changed |= make_clips(draft, token, release, assets, cfg)
 
+    if handle_requests(videos, token, release, assets, cfg):
+        changed = True
+
+    assets = list_assets()
+    wanted = {n for d in recent for n in clip_names(d["id"])} | {n for vid in library_keep(token, assets, cfg) for n in clip_names(vid)}
     for name, asset in assets.items():
         if name not in wanted:
             api("DELETE", f"/releases/assets/{asset['id']}", token)
             log.info(f"Removed old clip {name}")
             changed = True
 
-    live = {a["name"] for a in api("GET", f"/releases/{release['id']}/assets?per_page=100", token)}
+    live = set(list_assets())
     if changed or published_clips() != live:
         republish(token, live)
     else:

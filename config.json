@@ -108,6 +108,9 @@
     "teaser_seconds": 30,
     "teaser_start_fraction": 0.1,
     "x_max_seconds": 140,
-    "end_card_seconds": 3
-  }
+    "end_card_seconds": 3,
+    "library_days": 3,
+    "library_max_mb": 300
+  },
+  "catalog_refresh_hours": 6
 }
