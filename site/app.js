@@ -187,11 +187,22 @@ function autoMove(d) {
   if ([...groups.values()].every(Boolean)) done.add(videoKey(d));
 }
 
-async function loadClip(name) {
+async function loadClip(name, btn) {
   if (!fileCache.has(name)) {
     const r = await fetch(`media/${name}`);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    fileCache.set(name, new File([await r.blob()], name, { type: "video/mp4" }));
+    const total = Number(r.headers.get("content-length")) || 0;
+    const reader = r.body.getReader();
+    const chunks = [];
+    let received = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      received += value.length;
+      if (btn) btn.textContent = total ? `Loading ${Math.floor((received / total) * 100)}%…` : `Loading ${(received / 1e6).toFixed(0)} MB…`;
+    }
+    fileCache.set(name, new File(chunks, name, { type: "video/mp4" }));
   }
   return fileCache.get(name);
 }
@@ -204,7 +215,7 @@ async function shareVideo(btn) {
   let file;
   try {
     if (!cached) btn.textContent = "Loading video…";
-    file = await loadClip(name);
+    file = await loadClip(name, btn);
   } catch (e) {
     btn.textContent = label;
     return toast("Could not load the video");
@@ -533,16 +544,13 @@ function montageCard(m) {
   <article class="card body montage">
     <div class="title">${esc(m.title)}</div>
     <div class="meta">${esc(TEMPLATES.find((t) => t[0] === m.template)?.[1] || m.template)} · ${Math.round(m.length)} s · ${m.clips} clips · ${esc(m.topics.join(", "))}${created ? ` · made ${created}` : ""}</div>
-    <video src="media/${esc(m.files.audio)}" controls playsinline preload="metadata"></video>
+    <video src="media/${esc(m.files.audio)}" ${m.files.poster ? `poster="media/${esc(m.files.poster)}"` : ""} controls playsinline preload="none"></video>
     <div class="row">
-      <button class="btn reddit" data-share-file="${esc(m.files.audio)}">📤 Share (game audio)</button>
-      <button class="btn reddit" data-share-file="${esc(m.files.silent)}">📤 Share (silent, add music)</button>
+      <button class="btn reddit" data-share-file="${esc(m.files.audio)}">📤 Share / Save (game audio)</button>
+      <button class="btn reddit" data-share-file="${esc(m.files.silent)}">📤 Share / Save (silent, add music)</button>
     </div>
-    <div class="row">
-      <a class="btn" href="media/${esc(m.files.audio)}" download>⬇ Save</a>
-      <a class="btn" href="media/${esc(m.files.silent)}" download>⬇ Save silent</a>
-      <button class="btn" data-copy="${esc(m.caption)}">Copy caption</button>
-    </div>
+    <div class="meta">In the share sheet, tap <b>Save Video</b> to keep it in Photos, or pick TikTok / Instagram to post.</div>
+    <button class="btn" data-copy="${esc(m.caption)}">Copy caption</button>
   </article>`;
 }
 
@@ -590,7 +598,7 @@ async function shareFile(btn) {
   let file;
   try {
     if (!fileCache.has(name)) btn.textContent = "Loading video…";
-    file = await loadClip(name);
+    file = await loadClip(name, btn);
   } catch {
     btn.textContent = label;
     return toast("Could not load the video");

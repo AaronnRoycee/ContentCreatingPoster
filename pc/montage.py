@@ -18,7 +18,7 @@ BOLD, BLACK = render.FONT, "C:/Windows/Fonts/seguibl.ttf"
 NAME, HANDLE = "RK | Mini Gaming", render.HANDLE
 FORMAT = "bv*[vcodec^=avc1][height<=1920][width<=1920]+ba[ext=m4a]/b[ext=mp4]"
 NO_WINDOW = subprocess.CREATE_NO_WINDOW
-ENCODE = ["-c:v", "libx264", "-preset", "medium", "-crf", "23", "-maxrate", "5M", "-bufsize", "10M", "-pix_fmt", "yuv420p",
+ENCODE = ["-c:v", "libx264", "-preset", "medium", "-crf", "24", "-maxrate", "3M", "-bufsize", "6M", "-pix_fmt", "yuv420p",
           "-r", str(FPS), "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2"]
 
 
@@ -197,6 +197,10 @@ def render_outro(png, dst):
          "-vf", f"fps={FPS},format=yuv420p,fade=t=in:d=0.25", "-map", "0:v", "-map", "1:a", *ENCODE, str(dst)])
 
 
+def make_poster(video, dst):
+    run(["ffmpeg", "-y", "-v", "error", "-ss", "1.5", "-i", str(video), "-frames:v", "1", "-vf", "scale=540:-2", "-q:v", "4", str(dst)])
+
+
 def caption(settings):
     tags = " ".join(f"#{re.sub(r'[^0-9A-Za-z]', '', t).lower()}" for t in settings["topics"] if t != "Other")
     return f"{settings['title']} 🎮\nWhich moment was your favorite? 👇\n\n#minigaming #tiltshift #miniature #gaming {tags}".strip()
@@ -234,9 +238,11 @@ def build(settings, catalog, used, work, log=print):
     with_audio, silent = work / f"montage_{settings['id']}.mp4", work / f"montage_{settings['id']}_silent.mp4"
     run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(listing), "-c", "copy", "-movflags", "+faststart", str(with_audio)])
     run(["ffmpeg", "-y", "-v", "error", "-i", str(with_audio), "-c:v", "copy", "-an", "-movflags", "+faststart", str(silent)])
+    poster = work / f"montage_{settings['id']}.jpg"
+    make_poster(with_audio, poster)
     meta = {
         "id": settings["id"], "template": settings["template"], "title": settings["title"], "topics": settings["topics"],
         "pace": settings.get("pace"), "length": round(render.probe(with_audio)["duration"], 1), "clips": len(videos),
-        "caption": caption(settings), "files": {"audio": with_audio.name, "silent": silent.name},
+        "caption": caption(settings), "files": {"audio": with_audio.name, "silent": silent.name, "poster": poster.name},
     }
     return with_audio, silent, meta, new_used

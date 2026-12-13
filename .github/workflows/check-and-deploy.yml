@@ -79,7 +79,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p site/media
-          gh release download media --repo "$GITHUB_REPOSITORY" --dir site/media --pattern "*.mp4" --pattern "montage_*.json" || echo "No clips yet"
+          gh release download media --repo "$GITHUB_REPOSITORY" --dir site/media --pattern "*.mp4" --pattern "montage_*.json" --pattern "montage_*.jpg" || echo "No clips yet"
           gh release download media --repo "$GITHUB_REPOSITORY" --dir site --pattern catalog.json --clobber || echo "No catalog yet"
           python3 scripts/media_index.py
           du -sh site/media

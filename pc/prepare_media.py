@@ -220,6 +220,7 @@ def handle_montages(catalog, token, release, cfg):
                 meta_path.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
                 for path in (audio, silent):
                     upload_file(token, release, path, "video/mp4")
+                upload_file(token, release, work / meta["files"]["poster"], "image/jpeg")
                 upload_file(token, release, meta_path, "application/json")
             for vid, windows in new_used.items():
                 used.setdefault(vid, []).extend(windows)
