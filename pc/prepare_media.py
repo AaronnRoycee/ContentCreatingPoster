@@ -20,6 +20,7 @@ from datetime import datetime, timedelta, timezone
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
+import montage
 import render
 
 REPO = "AaronnRoycee/ContentCreatingPoster"
@@ -31,6 +32,7 @@ HOME = Path(os.environ["LOCALAPPDATA"]) / "RKPoster"
 ROOT = Path(__file__).resolve().parent.parent
 FORMAT = "bv*[vcodec^=avc1][height<=1920][width<=1920]+ba[ext=m4a]/b[ext=mp4]"
 STYLES = ("endcard", "corner")
+USED_MOMENTS = HOME / "used_moments.json"
 log = logging.getLogger("rkposter")
 
 
@@ -185,6 +187,78 @@ def republish(token, wanted):
     log.info("Page did not update yet; the next run will try again")
 
 
+def upload_file(token, release, path, content_type):
+    url = release["upload_url"].split("{")[0] + f"?name={path.name}"
+    api("POST", url, token, raw=path.read_bytes(), content_type=content_type)
+
+
+def parse_settings(issue):
+    body = issue.get("body") or ""
+    start, end = body.find("{"), body.rfind("}")
+    settings = json.loads(body[start:end + 1])
+    settings["id"] = f"{issue['number']}"
+    settings["length"] = int(settings["length"])
+    return settings
+
+
+def handle_montages(catalog, token, release, cfg):
+    owner = REPO.split("/")[0]
+    issues = [i for i in api("GET", f"/issues?state=open&creator={owner}&per_page=100", token)
+              if i["title"].startswith("montage:") and "pull_request" not in i]
+    used = json.loads(USED_MOMENTS.read_text(encoding="utf-8")) if USED_MOMENTS.exists() else {}
+    made = 0
+    for issue in sorted(issues, key=lambda i: i["number"])[: cfg["montages_per_run"]]:
+        try:
+            settings = parse_settings(issue)
+            log.info(f"Building montage #{issue['number']}: {settings['title']}")
+            with tempfile.TemporaryDirectory(dir=HOME / "work") as tmp:
+                work = Path(tmp)
+                audio, silent, meta, new_used = montage.build(settings, catalog, used, work, log=log.info)
+                meta["created"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                meta["size"] = audio.stat().st_size + silent.stat().st_size
+                meta_path = work / f"montage_{settings['id']}.json"
+                meta_path.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+                for path in (audio, silent):
+                    upload_file(token, release, path, "video/mp4")
+                upload_file(token, release, meta_path, "application/json")
+            for vid, windows in new_used.items():
+                used.setdefault(vid, []).extend(windows)
+            USED_MOMENTS.write_text(json.dumps(used), encoding="utf-8")
+            note = f"Video ready ({meta['length']:.0f} s, {meta['clips']} clips). It shows up in the Studio tab in a minute or two and is kept for {cfg['montage_days']} days."
+            log.info(f"  uploaded montage #{issue['number']} ({meta['size'] / 1e6:.1f} MB)")
+            made += 1
+        except montage.NotEnoughFootage as e:
+            note = f"Couldn't build this video: {e}"
+        except (ValueError, KeyError) as e:
+            note = f"Couldn't read the request settings: {e}"
+        except (subprocess.CalledProcessError, urllib.error.URLError) as e:
+            log.info(f"  montage FAILED, will retry next run: {e}")
+            continue
+        api("POST", f"/issues/{issue['number']}/comments", token, {"body": note})
+        api("PATCH", f"/issues/{issue['number']}", token, {"state": "closed"})
+    return made
+
+
+def cleanup_montages(token, release, cfg):
+    assets = [a for a in api("GET", f"/releases/{release['id']}/assets?per_page=100", token) if a["name"].startswith("montage_")]
+    groups = {}
+    for a in assets:
+        groups.setdefault(a["name"][len("montage_"):].split("_")[0].split(".")[0], []).append(a)
+    cutoff = datetime.now(timezone.utc) - timedelta(days=cfg["montage_days"])
+    total, removed = 0, False
+    for key, group in sorted(groups.items(), key=lambda kv: max(a["created_at"] for a in kv[1]), reverse=True):
+        created = datetime.fromisoformat(max(a["created_at"] for a in group).replace("Z", "+00:00"))
+        size = sum(a["size"] for a in group)
+        if created >= cutoff and total + size <= cfg["montage_max_mb"] * 1e6:
+            total += size
+            continue
+        for a in group:
+            api("DELETE", f"/releases/assets/{a['id']}", token)
+        log.info(f"Removed old montage #{key}")
+        removed = True
+    return removed
+
+
 def clip_names(video_id):
     return [f"{video_id}_{s}.mp4" for s in STYLES]
 
@@ -252,7 +326,8 @@ def main():
     cutoff = datetime.now(timezone.utc) - timedelta(days=cfg["days"])
     recent = [d for d in drafts if datetime.fromisoformat(d["published"]) >= cutoff]
     release = get_release(token)
-    list_assets = lambda: {a["name"]: a for a in api("GET", f"/releases/{release['id']}/assets?per_page=100", token) if a["name"].endswith(".mp4")}
+    all_videos = lambda: {a["name"]: a for a in api("GET", f"/releases/{release['id']}/assets?per_page=100", token) if a["name"].endswith(".mp4")}
+    list_assets = lambda: {n: a for n, a in all_videos().items() if not n.startswith("montage_")}
     assets = list_assets()
     changed = False
 
@@ -272,7 +347,10 @@ def main():
             log.info(f"Removed old clip {name}")
             changed = True
 
-    live = set(list_assets())
+    changed |= handle_montages(catalog, token, release, cfg) > 0
+    changed |= cleanup_montages(token, release, cfg)
+
+    live = set(all_videos())
     if changed or published_clips() != live:
         republish(token, live)
     else:

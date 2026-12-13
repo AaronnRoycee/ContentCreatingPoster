@@ -68,3 +68,16 @@ textarea.field { resize:vertical; }
 .lib-filters { display:grid; gap:8px; }
 .lib-filters .row .field { flex:1; margin-top:0; }
 .chip.warn { color:#fbbf24; background:#2a2310; }
+.studio { display:grid; gap:10px; }
+.btn.tpl { display:grid; gap:2px; text-align:left; font-weight:600; border:1px solid #33333d; }
+.btn.tpl.active { border-color:#ff3355; background:#2a1018; }
+.btn.tpl .meta { font-weight:400; font-size:12px; }
+.topic-chips { gap:8px; }
+.chip.pick { border:1px solid #33333d; background:#1b1b21; color:var(--text); font-size:14px; padding:6px 12px; cursor:pointer; }
+.chip.pick.on { background:#ff3355; border-color:#ff3355; color:#fff; }
+.chip.pick.on .meta { color:#ffe1e6; }
+.grow { flex:1; }
+.btn:disabled { opacity:.45; }
+.montage video { width:100%; max-height:520px; border-radius:10px; background:#000; }
+.section-title { margin:6px 2px 0; }
+.queued { border-top:1px solid #2a2a33; padding-top:8px; }

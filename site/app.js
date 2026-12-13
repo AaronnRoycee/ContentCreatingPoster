@@ -149,7 +149,7 @@ function route() {
   const h = location.hash;
   if (h.startsWith("#v/")) return { view: "video", id: decodeURIComponent(h.slice(3)) };
   if (h.startsWith("#lib/")) return { view: "libvideo", id: decodeURIComponent(h.slice(5)) };
-  return { view: { "#done": "done", "#reply": "reply", "#library": "library" }[h] || "todo" };
+  return { view: { "#done": "done", "#reply": "reply", "#library": "library", "#studio": "studio" }[h] || "todo" };
 }
 
 function render() {
@@ -161,7 +161,8 @@ function render() {
     <a href="#todo" class="tab ${active === "todo" ? "active" : ""}">To post <span class="count">${todo.length}</span></a>
     <a href="#done" class="tab ${active === "done" ? "active" : ""}">Done <span class="count">${finished.length}</span></a>
     <a href="#reply" class="tab ${active === "reply" ? "active" : ""}">Reply</a>
-    <a href="#library" class="tab ${active === "library" ? "active" : ""}">Library</a>`;
+    <a href="#library" class="tab ${active === "library" ? "active" : ""}">Library</a>
+    <a href="#studio" class="tab ${active === "studio" ? "active" : ""}">Studio</a>`;
   if (r.view === "video") {
     const d = data.drafts.find((x) => x.id === r.id);
     list.innerHTML = d
@@ -171,6 +172,8 @@ function render() {
     renderReply();
   } else if (r.view === "library" || r.view === "libvideo") {
     renderLibrary(r);
+  } else if (r.view === "studio") {
+    renderStudio();
   } else if (r.view === "done") {
     list.innerHTML = finished.map(rowHtml).join("") || '<p class="empty">Nothing here yet. Videos move here when you tap "Move to Done" or mark every option done.</p>';
   } else {
@@ -295,8 +298,17 @@ async function loadRequests() {
   try {
     const r = await gh(`/issues?state=open&creator=${REPO.split("/")[0]}&per_page=100`);
     if (!r.ok) return;
-    lib.requests = new Set((await r.json()).filter((i) => i.title.startsWith("clip:")).map((i) => i.title.slice(5).trim()));
-    if (route().view.startsWith("lib")) render();
+    const issues = await r.json();
+    lib.requests = new Set(issues.filter((i) => i.title.startsWith("clip:")).map((i) => i.title.slice(5).trim()));
+    lib.montageRequests = issues.filter((i) => i.title.startsWith("montage:")).map((i) => {
+      let settings = {};
+      try {
+        const body = i.body || "";
+        settings = JSON.parse(body.slice(body.indexOf("{"), body.lastIndexOf("}") + 1));
+      } catch {}
+      return { number: i.number, title: i.title.slice(8).trim(), settings };
+    });
+    if (["library", "libvideo", "studio"].includes(route().view)) render();
   } catch {}
 }
 
@@ -311,7 +323,7 @@ async function loadCatalog() {
   }
   lib.loading = false;
   loadRequests();
-  if (route().view.startsWith("lib")) render();
+  if (["library", "libvideo", "studio"].includes(route().view)) render();
 }
 
 function requestHtml(d) {
@@ -460,6 +472,187 @@ list.addEventListener("click", async (e) => {
     toast("Clip requested ✓");
     render();
   }
+});
+
+const OUTRO_SECONDS = 2.6;
+const MAX_SEGMENTS = 40;
+const PACES = {
+  fast: [1.5, 2.5, 2, "⚡ Fast (~2 s clips)"],
+  medium: [3, 5, 4, "Medium (~4 s clips)"],
+  relaxed: [6, 8, 7, "Relaxed (~6–8 s clips)"],
+  long: [12, 15, 13.5, "Long (~12–15 s clips)"],
+  cinematic: [20, 30, 25, "🎬 Cinematic (~20–30 s clips)"],
+};
+const LENGTHS = [[30, "30 s"], [45, "45 s"], [65, "TikTok Rewards (~65 s)"], [90, "90 s"], [120, "2 min"]];
+const TEMPLATES = [
+  ["best", "Best of [Game]", "One game, its best moments"],
+  ["tour", "Tiny worlds tour", "2+ games, labeled"],
+  ["top5", "Top 5 moments", "#5 → #1 countdown"],
+];
+const studio = { template: "best", topics: [], length: 65, pace: "long", title: "", titleEdited: false, sending: false };
+let montages = [];
+
+function segmentPlan(s) {
+  const content = s.length - OUTRO_SECONDS;
+  if (s.template === "top5") return { n: 5, clip: content / 5 };
+  const [low, high, target] = PACES[s.pace];
+  const fewest = Math.max(1, Math.ceil(content / high));
+  const most = Math.max(fewest, Math.floor(content / low));
+  let n = Math.min(Math.max(Math.round(content / target), fewest), most);
+  if (s.template === "tour") n = Math.min(Math.max(n, s.topics.length), most);
+  n = Math.min(n, MAX_SEGMENTS);
+  return { n, clip: content / n };
+}
+
+function defaultTitle(s) {
+  const names = s.topics.map((t) => `Mini ${t}`);
+  if (s.template === "best") return names[0] ? `Best of ${names[0]}` : "Best of Mini Gaming";
+  if (s.template === "top5") return `Top 5 Mini ${s.topics.length ? s.topics.join(" & ") : "Gaming"} Moments`;
+  return "Tiny Worlds Tour";
+}
+
+function studioCheck() {
+  const s = studio;
+  const { n, clip } = segmentPlan(s);
+  const pool = lib.catalog.videos.filter((v) => s.topics.includes(topicOf(v)) && (v.duration || 0) >= clip + 1);
+  const problems = [];
+  if (s.template === "best" && s.topics.length !== 1) problems.push("Pick exactly 1 game for Best of.");
+  if (s.template === "tour" && s.topics.length < 2) problems.push("Pick at least 2 games for a tour.");
+  if (s.template === "top5" && !s.topics.length) problems.push("Pick at least 1 game.");
+  if (s.topics.length && pool.length < n) problems.push(`Only ${pool.length} ${pool.length === 1 ? "video is" : "videos are"} long enough for ${clip.toFixed(0)}-second clips (${n} needed). Try a faster pace, a shorter length, or more games.`);
+  if (s.template === "tour" && s.topics.length > n) problems.push(`Only ${n} ${n === 1 ? "clip fits" : "clips fit"} at this pace, so not every game can appear. Pick a faster pace or a longer video.`);
+  for (const t of s.topics) {
+    if (s.template === "tour" && !pool.some((v) => topicOf(v) === t)) problems.push(`No ${t} videos are long enough for this pace.`);
+  }
+  return { n, clip, pool: pool.length, problems };
+}
+
+function montageCard(m) {
+  const created = m.created ? new Intl.DateTimeFormat("en-US", { timeZone: data.timezone, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(m.created)) : "";
+  return `
+  <article class="card body montage">
+    <div class="title">${esc(m.title)}</div>
+    <div class="meta">${esc(TEMPLATES.find((t) => t[0] === m.template)?.[1] || m.template)} · ${Math.round(m.length)} s · ${m.clips} clips · ${esc(m.topics.join(", "))}${created ? ` · made ${created}` : ""}</div>
+    <video src="media/${esc(m.files.audio)}" controls playsinline preload="metadata"></video>
+    <div class="row">
+      <button class="btn reddit" data-share-file="${esc(m.files.audio)}">📤 Share (game audio)</button>
+      <button class="btn reddit" data-share-file="${esc(m.files.silent)}">📤 Share (silent, add music)</button>
+    </div>
+    <div class="row">
+      <a class="btn" href="media/${esc(m.files.audio)}" download>⬇ Save</a>
+      <a class="btn" href="media/${esc(m.files.silent)}" download>⬇ Save silent</a>
+      <button class="btn" data-copy="${esc(m.caption)}">Copy caption</button>
+    </div>
+  </article>`;
+}
+
+function renderStudio() {
+  if (!lib.catalog) {
+    list.innerHTML = '<p class="empty">Loading your videos…</p>';
+    return loadCatalog();
+  }
+  if (!lib.catalog.videos.length) {
+    list.innerHTML = '<p class="empty">Your full video list isn\'t available yet.</p>';
+    return;
+  }
+  if (!studio.titleEdited) studio.title = defaultTitle(studio);
+  const counts = {};
+  for (const v of lib.catalog.videos) counts[topicOf(v)] = (counts[topicOf(v)] || 0) + 1;
+  const topics = Object.keys(counts).sort((a, b) => (a === "Other") - (b === "Other") || counts[b] - counts[a]);
+  const check = studioCheck();
+  const ready = montages.filter((m) => mediaFiles.has(m.files.audio));
+  const queued = lib.montageRequests || [];
+  const token = Boolean(localStorage.getItem(TOKEN_KEY));
+  list.innerHTML = `
+    ${token ? "" : tokenHtml()}
+    <section class="card body studio">
+      <h2>🎬 Create a video</h2>
+      <div class="meta">Template</div>
+      <div class="row">${TEMPLATES.map(([id, name, sub]) => `<button class="btn tpl ${studio.template === id ? "active" : ""}" data-template="${id}"><b>${name}</b><span class="meta">${sub}</span></button>`).join("")}</div>
+      <div class="meta">Games / topics ${studio.template === "best" ? "(pick 1)" : studio.template === "tour" ? "(pick 2+)" : "(pick 1+)"}</div>
+      <div class="chips topic-chips">${topics.map((t) => `<button class="chip pick ${studio.topics.includes(t) ? "on" : ""}" data-topic="${esc(t)}">${esc(t)} <span class="meta">${counts[t]}</span></button>`).join("")}</div>
+      <div class="row">
+        <label class="meta grow">Length<select id="stLength" class="field">${LENGTHS.map(([v, l]) => `<option value="${v}" ${v === studio.length ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+        <label class="meta grow">Pace<select id="stPace" class="field" ${studio.template === "top5" ? "disabled" : ""}>${Object.entries(PACES).map(([k, p]) => `<option value="${k}" ${k === studio.pace ? "selected" : ""}>${p[3]}</option>`).join("")}</select></label>
+      </div>
+      <label class="meta">Title on screen<input id="stTitle" class="field" maxlength="60" value="${esc(studio.title)}"></label>
+      <div class="hint ${check.problems.length ? "" : "ok"}">${check.problems.length ? check.problems.map(esc).join("<br>") : `✓ ${check.n} ${check.n === 1 ? "clip" : "clips"} of ~${check.clip.toFixed(1)} s · ${check.pool} ${check.pool === 1 ? "video" : "videos"} to pick from`}</div>
+      <button class="btn track-btn" id="stCreate" ${check.problems.length || !token || studio.sending ? "disabled" : ""}>${studio.sending ? "Sending…" : "Create video"}</button>
+      <div class="meta">Built on your PC at the next morning run (5:45 / 6:45 AM) or when you sign in, up to 2 per run. Kept for 3 days.</div>
+    </section>
+    ${queued.length ? `<section class="card body"><h2>⏳ Queued</h2>${queued.map((q) => `<div class="queued"><b>${esc(q.settings.title || q.title)}</b><div class="meta">${esc(TEMPLATES.find((t) => t[0] === q.settings.template)?.[1] || "")} · ${q.settings.length} s · ${esc((q.settings.topics || []).join(", "))}</div></div>`).join("")}</section>` : ""}
+    ${ready.length ? `<h2 class="section-title">✅ Ready</h2>${ready.map(montageCard).join("")}` : ""}`;
+}
+
+async function shareFile(btn) {
+  const name = btn.dataset.shareFile;
+  const label = btn.textContent;
+  let file;
+  try {
+    if (!fileCache.has(name)) btn.textContent = "Loading video…";
+    file = await loadClip(name);
+  } catch {
+    btn.textContent = label;
+    return toast("Could not load the video");
+  }
+  if (!navigator.canShare || !navigator.canShare({ files: [file] })) {
+    btn.textContent = label;
+    return toast("This browser can't share videos. Use Save.");
+  }
+  try {
+    await navigator.share({ files: [file] });
+    btn.textContent = label;
+  } catch (e) {
+    btn.textContent = e.name === "NotAllowedError" ? "Ready, tap again to share" : label;
+  }
+}
+
+list.addEventListener("click", async (e) => {
+  const tpl = e.target.closest("[data-template]");
+  const topic = e.target.closest("[data-topic]");
+  const share = e.target.closest("[data-share-file]");
+  if (share) return shareFile(share);
+  if (tpl) {
+    studio.template = tpl.dataset.template;
+    if (studio.template === "best") studio.topics = studio.topics.slice(0, 1);
+    return render();
+  }
+  if (topic) {
+    const t = topic.dataset.topic;
+    if (studio.template === "best") studio.topics = studio.topics[0] === t ? [] : [t];
+    else studio.topics = studio.topics.includes(t) ? studio.topics.filter((x) => x !== t) : [...studio.topics, t];
+    return render();
+  }
+  if (e.target.id !== "stCreate") return;
+  const settings = { template: studio.template, topics: studio.topics, length: studio.length, pace: studio.template === "top5" ? "top5" : studio.pace, title: studio.title.trim() || defaultTitle(studio) };
+  studio.sending = true;
+  render();
+  const r = await gh("/issues", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title: `montage: ${settings.title}`, body: `Studio request from RK Poster. The PC builds it on its next run.\n\n\`\`\`json\n${JSON.stringify(settings, null, 2)}\n\`\`\`` }),
+  });
+  studio.sending = false;
+  if (!r.ok) {
+    render();
+    return toast(r.status === 401 || r.status === 403 ? "Token problem: set it up again in Library" : `Request failed (${r.status})`);
+  }
+  const issue = await r.json();
+  lib.montageRequests = [...(lib.montageRequests || []), { number: issue.number, title: issue.title, settings }];
+  studio.titleEdited = false;
+  toast("Video requested ✓");
+  render();
+});
+list.addEventListener("change", (e) => {
+  if (e.target.id === "stLength") studio.length = Number(e.target.value);
+  else if (e.target.id === "stPace") studio.pace = e.target.value;
+  else return;
+  render();
+});
+list.addEventListener("input", (e) => {
+  if (e.target.id !== "stTitle") return;
+  studio.title = e.target.value;
+  studio.titleEdited = true;
 });
 
 const REPLY_IDX_KEY = "rk-reply-idx";
@@ -702,7 +895,11 @@ async function load() {
     try {
       const m = await fetch(`media/index.json?t=${Date.now()}`, { cache: "no-store" });
       mediaFiles.clear();
-      if (m.ok) (await m.json()).files.forEach((f) => mediaFiles.add(f));
+      if (m.ok) {
+        const index = await m.json();
+        index.files.forEach((f) => mediaFiles.add(f));
+        montages = index.montages || [];
+      }
     } catch {}
     if (data.app_version && data.app_version !== APP_VERSION && sessionStorage.getItem("rk-reloaded") !== data.app_version) {
       sessionStorage.setItem("rk-reloaded", data.app_version);
