@@ -156,7 +156,7 @@ def outro_png(path):
     d = ImageDraw.Draw(img)
     icon = Image.open(render.ICON).convert("RGBA").resize((240, 240), Image.LANCZOS)
     img.paste(icon, ((W - 240) // 2, 520), icon)
-    lines = [(NAME, BLACK, 104, "white", 820), (HANDLE, BOLD, 70, "#ff3355", 970), ("Follow for more tiny worlds", BOLD, 56, "#c9c9d1", 1080)]
+    lines = [(NAME, BLACK, 104, "white", 820), (HANDLE, BOLD, 70, "#ff3355", 970), ("Follow for more Mini Gaming", BOLD, 56, "#c9c9d1", 1080)]
     for text, font_path, size, color, y in lines:
         f = ImageFont.truetype(font_path, size)
         d.text(((W - d.textlength(text, font=f)) / 2, y), text, font=f, fill=color)

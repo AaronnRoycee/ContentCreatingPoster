@@ -497,7 +497,7 @@ const PACES = {
 const LENGTHS = [[30, "30 s"], [45, "45 s"], [65, "TikTok Rewards (~65 s)"], [90, "90 s"], [120, "2 min"]];
 const TEMPLATES = [
   ["best", "Best of [Game]", "One game, its best moments"],
-  ["tour", "Tiny worlds tour", "2+ games, labeled"],
+  ["tour", "Mini Gaming Tour", "1+ games, labeled"],
   ["top5", "Top 5 moments", "#5 → #1 countdown"],
 ];
 const studio = { template: "best", topics: [], length: 65, pace: "long", title: "", titleEdited: false, sending: false };
@@ -519,7 +519,7 @@ function defaultTitle(s) {
   const names = s.topics.map((t) => `Mini ${t}`);
   if (s.template === "best") return names[0] ? `Best of ${names[0]}` : "Best of Mini Gaming";
   if (s.template === "top5") return `Top 5 Mini ${s.topics.length ? s.topics.join(" & ") : "Gaming"} Moments`;
-  return "Tiny Worlds Tour";
+  return s.topics.length === 1 ? `Mini ${s.topics[0]} Tour` : "Mini Gaming Tour";
 }
 
 function studioCheck() {
@@ -528,7 +528,7 @@ function studioCheck() {
   const pool = lib.catalog.videos.filter((v) => s.topics.includes(topicOf(v)) && (v.duration || 0) >= clip + 1);
   const problems = [];
   if (s.template === "best" && s.topics.length !== 1) problems.push("Pick exactly 1 game for Best of.");
-  if (s.template === "tour" && s.topics.length < 2) problems.push("Pick at least 2 games for a tour.");
+  if (s.template === "tour" && !s.topics.length) problems.push("Pick at least 1 game for a tour.");
   if (s.template === "top5" && !s.topics.length) problems.push("Pick at least 1 game.");
   if (s.topics.length && pool.length < n) problems.push(`Only ${pool.length} ${pool.length === 1 ? "video is" : "videos are"} long enough for ${clip.toFixed(0)}-second clips (${n} needed). Try a faster pace, a shorter length, or more games.`);
   if (s.template === "tour" && s.topics.length > n) problems.push(`Only ${n} ${n === 1 ? "clip fits" : "clips fit"} at this pace, so not every game can appear. Pick a faster pace or a longer video.`);
@@ -577,7 +577,7 @@ function renderStudio() {
       <h2>🎬 Create a video</h2>
       <div class="meta">Template</div>
       <div class="row">${TEMPLATES.map(([id, name, sub]) => `<button class="btn tpl ${studio.template === id ? "active" : ""}" data-template="${id}"><b>${name}</b><span class="meta">${sub}</span></button>`).join("")}</div>
-      <div class="meta">Games / topics ${studio.template === "best" ? "(pick 1)" : studio.template === "tour" ? "(pick 2+)" : "(pick 1+)"}</div>
+      <div class="meta">Games / topics ${studio.template === "best" ? "(pick 1)" : "(pick 1+)"}</div>
       <div class="chips topic-chips">${topics.map((t) => `<button class="chip pick ${studio.topics.includes(t) ? "on" : ""}" data-topic="${esc(t)}">${esc(t)} <span class="meta">${counts[t]}</span></button>`).join("")}</div>
       <div class="row">
         <label class="meta grow">Length<select id="stLength" class="field">${LENGTHS.map(([v, l]) => `<option value="${v}" ${v === studio.length ? "selected" : ""}>${l}</option>`).join("")}</select></label>
