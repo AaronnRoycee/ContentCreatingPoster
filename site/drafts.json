@@ -2,6 +2,42 @@
   "timezone": "America/Chicago",
   "drafts": [
     {
+      "id": "M1wYuUWjx3I",
+      "kind": "video",
+      "title": "Mini HumanitZ 🧟‍♂️ Clearing Out the Infested Cargo Shipyard 🚢#HumanitZ #TiltShift #ZombieApocalypse",
+      "game": "HumanitZ",
+      "published": "2026-12-14T06:00:14+00:00",
+      "link": "https://youtu.be/M1wYuUWjx3I",
+      "thumbnail": "https://i.ytimg.com/vi/M1wYuUWjx3I/hqdefault.jpg",
+      "x": {
+        "text": "New Video On My Channel 🎬 Mini HumanitZ 🧟‍♂️ Clearing Out the Infested Cargo Shipyard 🚢 #HumanitZ #TiltShift\nhttps://youtu.be/M1wYuUWjx3I",
+        "intent_url": "https://x.com/intent/post?text=New%20Video%20On%20My%20Channel%20%F0%9F%8E%AC%20Mini%20HumanitZ%20%F0%9F%A7%9F%E2%80%8D%E2%99%82%EF%B8%8F%20Clearing%20Out%20the%20Infested%20Cargo%20Shipyard%20%F0%9F%9A%A2%20%23HumanitZ%20%23TiltShift%0Ahttps%3A%2F%2Fyoutu.be%2FM1wYuUWjx3I",
+        "mention": "humanitzgame",
+        "text_tagged": "New Video On My Channel 🎬 Mini HumanitZ 🧟‍♂️ Clearing Out the Infested Cargo Shipyard 🚢 #HumanitZ #TiltShift @humanitzgame\nhttps://youtu.be/M1wYuUWjx3I",
+        "intent_url_tagged": "https://x.com/intent/post?text=New%20Video%20On%20My%20Channel%20%F0%9F%8E%AC%20Mini%20HumanitZ%20%F0%9F%A7%9F%E2%80%8D%E2%99%82%EF%B8%8F%20Clearing%20Out%20the%20Infested%20Cargo%20Shipyard%20%F0%9F%9A%A2%20%23HumanitZ%20%23TiltShift%20%40humanitzgame%0Ahttps%3A%2F%2Fyoutu.be%2FM1wYuUWjx3I",
+        "video_text": "New Video On My Channel 🎬 Mini HumanitZ 🧟‍♂️ Clearing Out the Infested Cargo Shipyard 🚢 #HumanitZ #TiltShift\nFull video in replies 👇",
+        "video_text_tagged": "New Video On My Channel 🎬 Mini HumanitZ 🧟‍♂️ Clearing Out the Infested Cargo Shipyard 🚢 #HumanitZ #TiltShift @humanitzgame\nFull video in replies 👇"
+      },
+      "reddit": [
+        {
+          "name": "My profile",
+          "title": "New Video On My Channel 🎬 Mini HumanitZ 🧟‍♂️ Clearing Out the Infested Cargo Shipyard 🚢",
+          "url": "https://youtu.be/M1wYuUWjx3I",
+          "submit_url": "https://www.reddit.com/User/Jazzlike-Grand-2361/submit/?type=LINK&url=https%3A%2F%2Fyoutu.be%2FM1wYuUWjx3I&title=New%20Video%20On%20My%20Channel%20%F0%9F%8E%AC%20Mini%20HumanitZ%20%F0%9F%A7%9F%E2%80%8D%E2%99%82%EF%B8%8F%20Clearing%20Out%20the%20Infested%20Cargo%20Shipyard%20%F0%9F%9A%A2",
+          "button": "Post to profile",
+          "hint": "Opens in Safari (log in to Reddit there once)."
+        },
+        {
+          "name": "Pick a subreddit",
+          "title": "Mini HumanitZ 🧟‍♂️ Clearing Out the Infested Cargo Shipyard 🚢",
+          "url": "https://youtu.be/M1wYuUWjx3I",
+          "submit_url": "https://www.reddit.com/submit/?type=LINK&url=https%3A%2F%2Fyoutu.be%2FM1wYuUWjx3I&title=Mini%20HumanitZ%20%F0%9F%A7%9F%E2%80%8D%E2%99%82%EF%B8%8F%20Clearing%20Out%20the%20Infested%20Cargo%20Shipyard%20%F0%9F%9A%A2",
+          "button": "Choose subreddit",
+          "hint": ""
+        }
+      ]
+    },
+    {
       "id": "IyHjRYWMfXo",
       "kind": "short",
       "title": "Mini Battlefield 6 🎰 Casino Heist Chaos 💥 | Part 3 of 4#Battlefield6 #BF6 #TiltShift #Gaming",
@@ -663,6 +699,13 @@
         ],
         "videos": [
           {
+            "id": "M1wYuUWjx3I",
+            "title": "Mini HumanitZ 🧟‍♂️ Clearing Out the Infested Cargo Shipyard 🚢",
+            "link": "https://youtu.be/M1wYuUWjx3I",
+            "kind": "video",
+            "published": "2026-12-14T06:00:14+00:00"
+          },
+          {
             "id": "qFyXMiQhRvo",
             "title": "Mini HumanitZ 🎯 Picking Off Zombies From The Rooftops One By One 🧟‍♂️🔫",
             "link": "https://youtube.com/shorts/qFyXMiQhRvo",
@@ -951,11 +994,11 @@
           }
         ],
         "latest": {
-          "id": "qFyXMiQhRvo",
-          "title": "Mini HumanitZ 🎯 Picking Off Zombies From The Rooftops One By One 🧟‍♂️🔫",
-          "link": "https://youtube.com/shorts/qFyXMiQhRvo",
-          "kind": "short",
-          "published": "2026-12-10T11:30:08+00:00"
+          "id": "M1wYuUWjx3I",
+          "title": "Mini HumanitZ 🧟‍♂️ Clearing Out the Infested Cargo Shipyard 🚢",
+          "link": "https://youtu.be/M1wYuUWjx3I",
+          "kind": "video",
+          "published": "2026-12-14T06:00:14+00:00"
         }
       },
       {
