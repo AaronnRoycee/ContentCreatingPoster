@@ -18,6 +18,10 @@ BOLD, BLACK = render.FONT, "C:/Windows/Fonts/seguibl.ttf"
 NAME, HANDLE = "RK | Mini Gaming", render.HANDLE
 FORMAT = "bv*[vcodec^=avc1][height<=1920][width<=1920]+ba[ext=m4a]/b[ext=mp4]"
 NO_WINDOW = subprocess.CREATE_NO_WINDOW
+TEXT_SECONDS, FADE_IN, FADE_OUT = 5.0, 0.25, 0.5
+TITLE_Y, LABEL_Y = 110, 1610
+INTERMEDIATE = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p", "-r", str(FPS),
+                "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"]
 ENCODE = ["-c:v", "libx264", "-preset", "medium", "-crf", "24", "-maxrate", "3M", "-bufsize", "6M", "-pix_fmt", "yuv420p",
           "-r", str(FPS), "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2"]
 
@@ -120,32 +124,42 @@ def wrap(draw, text, font, max_width):
     return lines[:2]
 
 
-def overlay_png(path, title, label=None, number=None):
+def title_png(path, title):
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    for y in range(560):
-        d.line([(0, y), (W, y)], fill=(0, 0, 0, int(150 * (1 - y / 560) ** 1.5)))
-    d = ImageDraw.Draw(img)
-    font = fit_font(d, title, BLACK, 96, 64, (W - 120) * 2)
-    y = 220
+    for y in range(380):
+        d.line([(0, y), (W, y)], fill=(0, 0, 0, int(140 * (1 - y / 380) ** 1.6)))
+    font = fit_font(d, title, BLACK, 92, 60, (W - 120) * 2)
+    y = TITLE_Y
     for line in wrap(d, title, font, W - 120):
         d.text(((W - d.textlength(line, font=font)) / 2, y), line, font=font, fill="white", stroke_width=7, stroke_fill=(0, 0, 0, 230))
         y += int(font.size * 1.15)
-    if number is not None:
-        r, cx, cy = 110, W // 2, y + 140
-        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill="#ff3355", outline="white", width=8)
-        nf = ImageFont.truetype(BLACK, 130)
-        text = f"#{number}"
-        asc, desc = nf.getmetrics()
-        d.text((cx - d.textlength(text, font=nf) / 2, cy - (asc + desc) / 2), text, font=nf, fill="white")
-    if label:
-        lf = ImageFont.truetype(BOLD, 66)
-        tw = d.textlength(label, font=lf)
-        pw, ph, ly = tw + 90, 118, 1400
-        x0 = (W - pw) / 2
-        d.rounded_rectangle([x0, ly, x0 + pw, ly + ph], radius=ph / 2, fill=(15, 15, 18, 200), outline=(255, 51, 85, 255), width=5)
-        asc, desc = lf.getmetrics()
-        d.text((x0 + 45, ly + (ph - asc - desc) / 2), label, font=lf, fill="white")
+    img.save(path)
+    return y
+
+
+def badge_png(path, number, top):
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    r, cx, cy = 95, W // 2, top + 115
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill="#ff3355", outline="white", width=7)
+    font = ImageFont.truetype(BLACK, 112)
+    text = f"#{number}"
+    asc, desc = font.getmetrics()
+    d.text((cx - d.textlength(text, font=font) / 2, cy - (asc + desc) / 2), text, font=font, fill="white")
+    img.save(path)
+
+
+def label_png(path, label):
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    font = ImageFont.truetype(BOLD, 62)
+    tw = d.textlength(label, font=font)
+    pw, ph = tw + 84, 110
+    x0 = (W - pw) / 2
+    d.rounded_rectangle([x0, LABEL_Y, x0 + pw, LABEL_Y + ph], radius=ph / 2, fill=(15, 15, 18, 200), outline=(255, 51, 85, 255), width=5)
+    asc, desc = font.getmetrics()
+    d.text((x0 + 42, LABEL_Y + (ph - asc - desc) / 2), label, font=font, fill="white")
     img.save(path)
 
 
@@ -175,26 +189,60 @@ def has_audio(src):
     return bool(out.strip())
 
 
-def render_segment(src, png, clip, dst):
+def render_segment(src, clip, dst):
     crop = detect_crop(src)
     cw, ch = (int(x) for x in crop.split(":")[:2]) if crop else (render.probe(src)["w"], render.probe(src)["h"])
     fg_width = int(W * 1.25) if cw / ch > 1.2 else W
     audio = has_audio(src)
-    inputs = ["-i", str(src), "-i", str(png)] + ([] if audio else ["-f", "lavfi", "-t", f"{clip:.3f}", "-i", "anullsrc=r=48000:cl=stereo"])
+    inputs = ["-i", str(src)] + ([] if audio else ["-f", "lavfi", "-t", f"{clip:.3f}", "-i", "anullsrc=r=48000:cl=stereo"])
     graph = (
         f"[0:v]{f'crop={crop},' if crop else ''}fps={FPS},trim=duration={clip:.3f},setpts=PTS-STARTPTS,setsar=1,split[s][f];"
         f"[s]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=28:2,eq=brightness=-0.12[b];"
         f"[f]scale={fg_width}:-2,crop='min(iw,{W})':'min(ih,{H})'[g];"
-        f"[b][g]overlay=(W-w)/2:(H-h)/2,setsar=1[c];[c][1:v]overlay=0:0,format=yuv420p[v];"
-        f"[{'0' if audio else '2'}:a]atrim=duration={clip:.3f},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,"
+        f"[b][g]overlay=(W-w)/2:(H-h)/2,setsar=1,format=yuv420p[v];"
+        f"[{'0' if audio else '1'}:a]atrim=duration={clip:.3f},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,"
         f"afade=t=in:d=0.08,afade=t=out:st={max(0, clip - 0.12):.3f}:d=0.12[a]"
     )
-    run(["ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", graph, "-map", "[v]", "-map", "[a]", *ENCODE, str(dst)])
+    run(["ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", graph, "-map", "[v]", "-map", "[a]", *INTERMEDIATE, str(dst)])
 
 
 def render_outro(png, dst):
     run(["ffmpeg", "-y", "-v", "error", "-loop", "1", "-t", str(OUTRO), "-i", str(png), "-f", "lavfi", "-t", str(OUTRO), "-i", "anullsrc=r=48000:cl=stereo",
-         "-vf", f"fps={FPS},format=yuv420p,fade=t=in:d=0.25", "-map", "0:v", "-map", "1:a", *ENCODE, str(dst)])
+         "-vf", f"fps={FPS},format=yuv420p,fade=t=in:d=0.25", "-map", "0:v", "-map", "1:a", *INTERMEDIATE, str(dst)])
+
+
+def text_events(settings, videos, clip, work):
+    events = []
+    title = work / "text_title.png"
+    title_bottom = title_png(title, settings["title"])
+    events.append((title, 0.0, TEXT_SECONDS))
+    starts = [i * clip for i in range(len(videos))]
+    changes = [i for i, v in enumerate(videos) if topic_of(v) != "Other" and (i == 0 or topic_of(v) != topic_of(videos[i - 1]))]
+    for k, i in enumerate(changes):
+        nxt = starts[changes[k + 1]] if k + 1 < len(changes) else float("inf")
+        png = work / f"text_label_{i}.png"
+        label_png(png, f"Mini {topic_of(videos[i])}")
+        events.append((png, starts[i], min(TEXT_SECONDS, nxt - starts[i])))
+    if settings["template"] == "top5":
+        for i in range(len(videos)):
+            png = work / f"text_badge_{i}.png"
+            badge_png(png, 5 - i, title_bottom)
+            events.append((png, starts[i], min(TEXT_SECONDS, clip)))
+    return events
+
+
+def add_text(base, events, dst):
+    inputs, graph, last = ["-i", str(base)], [], "0:v"
+    for k, (png, start, duration) in enumerate(events, start=1):
+        inputs += ["-loop", "1", "-framerate", str(FPS), "-t", f"{duration:.3f}", "-i", str(png)]
+        fade_out = max(FADE_IN, duration - FADE_OUT)
+        graph.append(
+            f"[{k}:v]format=rgba,fade=t=in:st=0:d={FADE_IN}:alpha=1,fade=t=out:st={fade_out:.3f}:d={min(FADE_OUT, duration):.3f}:alpha=1,"
+            f"setpts=PTS-STARTPTS+{start:.3f}/TB[t{k}];[{last}][t{k}]overlay=0:0:eof_action=pass[v{k}]"
+        )
+        last = f"v{k}"
+    run(["ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", ";".join(graph) + f";[{last}]format=yuv420p[out]",
+         "-map", "[out]", "-map", "0:a", *ENCODE, "-movflags", "+faststart", str(dst)])
 
 
 def make_poster(video, dst):
@@ -211,7 +259,6 @@ def build(settings, catalog, used, work, log=print):
     n, clip = segment_plan(settings)
     videos = pick_videos(settings, catalog, used, n, clip, rng)
     log(f"  {settings['template']} · {settings['length']} s · {len(videos)} clips of {clip:.1f} s")
-    labels = settings.get("labels", settings["template"] == "tour")
     parts, new_used = [], {}
     for i, video in enumerate(videos):
         info = json.loads(run(["yt-dlp", "-J", "--no-warnings", video["link"]], capture_output=True, text=True).stdout)
@@ -219,11 +266,8 @@ def build(settings, catalog, used, work, log=print):
         src = work / f"src_{i}.mp4"
         run(["yt-dlp", "-q", "--no-warnings", "-f", FORMAT, "--merge-output-format", "mp4", "--download-sections",
              f"*{start:.2f}-{start + clip + 0.6:.2f}", "--force-keyframes-at-cuts", "-o", str(src), video["link"]])
-        png = work / f"overlay_{i}.png"
-        number = 5 - i if settings["template"] == "top5" else None
-        overlay_png(png, settings["title"], f"Mini {topic_of(video)}" if labels and topic_of(video) != "Other" else None, number)
         seg = work / f"seg_{i:02d}.mp4"
-        render_segment(src, png, clip, seg)
+        render_segment(src, clip, seg)
         src.unlink()
         parts.append(seg)
         new_used.setdefault(video["id"], []).append([round(start, 1), round(start + clip, 1)])
@@ -235,8 +279,10 @@ def build(settings, catalog, used, work, log=print):
     parts.append(outro)
     listing = work / "parts.txt"
     listing.write_text("".join(f"file '{p.as_posix()}'\n" for p in parts), encoding="utf-8")
+    base = work / "base.mp4"
+    run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(listing), "-c", "copy", str(base)])
     with_audio, silent = work / f"montage_{settings['id']}.mp4", work / f"montage_{settings['id']}_silent.mp4"
-    run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(listing), "-c", "copy", "-movflags", "+faststart", str(with_audio)])
+    add_text(base, text_events(settings, videos, clip, work), with_audio)
     run(["ffmpeg", "-y", "-v", "error", "-i", str(with_audio), "-c:v", "copy", "-an", "-movflags", "+faststart", str(silent)])
     poster = work / f"montage_{settings['id']}.jpg"
     make_poster(with_audio, poster)
