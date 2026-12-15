@@ -68,7 +68,7 @@ def pick_videos(settings, catalog, used, n, clip, rng):
     pool = [v for v in catalog if topic_of(v) in topics and (v.get("duration") or 0) >= clip + 1]
     if len(pool) < n:
         raise NotEnoughFootage(f"Only {len(pool)} videos are long enough for {clip:.0f}-second clips, and {n} are needed. Try a faster pace or add games.")
-    if settings["template"] == "tour":
+    if settings["template"] == "tour" or (settings["template"] == "top5" and len(topics) > 1):
         by_topic = {t: [v for v in pool if topic_of(v) == t] for t in topics}
         quotas = {t: 0 for t in topics}
         for i in range(n):
@@ -77,6 +77,8 @@ def pick_videos(settings, catalog, used, n, clip, rng):
         lanes = [mix(by_topic[t], quotas[t], used, rng) for t in topics]
         rng.shuffle(lanes)
         picks = [lane[i] for i in range(max(map(len, lanes))) for lane in lanes if i < len(lane)]
+        if settings["template"] == "top5":
+            picks.sort(key=lambda v: v.get("views") or 0)
     else:
         picks = mix(pool, n, used, rng)
         if settings["template"] == "top5":
