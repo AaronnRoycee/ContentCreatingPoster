@@ -2,6 +2,42 @@
   "timezone": "America/Chicago",
   "drafts": [
     {
+      "id": "KvwWzJ1qMms",
+      "kind": "short",
+      "title": "Mini HumanitZ 🧟‍♂️ Urban Warfare Against the Undead 🏙️ #HumanitZ #TiltShift #ZombieApocalypse",
+      "game": "HumanitZ",
+      "published": "2026-12-15T11:15:03+00:00",
+      "link": "https://youtube.com/shorts/KvwWzJ1qMms",
+      "thumbnail": "https://i.ytimg.com/vi/KvwWzJ1qMms/hqdefault.jpg",
+      "x": {
+        "text": "New YouTube Shorts 📲 Mini HumanitZ 🧟‍♂️ Urban Warfare Against the Undead 🏙️ #HumanitZ #TiltShift\nhttps://youtube.com/shorts/KvwWzJ1qMms",
+        "intent_url": "https://x.com/intent/post?text=New%20YouTube%20Shorts%20%F0%9F%93%B2%20Mini%20HumanitZ%20%F0%9F%A7%9F%E2%80%8D%E2%99%82%EF%B8%8F%20Urban%20Warfare%20Against%20the%20Undead%20%F0%9F%8F%99%EF%B8%8F%20%23HumanitZ%20%23TiltShift%0Ahttps%3A%2F%2Fyoutube.com%2Fshorts%2FKvwWzJ1qMms",
+        "mention": "humanitzgame",
+        "text_tagged": "New YouTube Shorts 📲 Mini HumanitZ 🧟‍♂️ Urban Warfare Against the Undead 🏙️ #HumanitZ #TiltShift @humanitzgame\nhttps://youtube.com/shorts/KvwWzJ1qMms",
+        "intent_url_tagged": "https://x.com/intent/post?text=New%20YouTube%20Shorts%20%F0%9F%93%B2%20Mini%20HumanitZ%20%F0%9F%A7%9F%E2%80%8D%E2%99%82%EF%B8%8F%20Urban%20Warfare%20Against%20the%20Undead%20%F0%9F%8F%99%EF%B8%8F%20%23HumanitZ%20%23TiltShift%20%40humanitzgame%0Ahttps%3A%2F%2Fyoutube.com%2Fshorts%2FKvwWzJ1qMms",
+        "video_text": "New YouTube Shorts 📲 Mini HumanitZ 🧟‍♂️ Urban Warfare Against the Undead 🏙️ #HumanitZ #TiltShift\nMore on my channel, link in replies 👇",
+        "video_text_tagged": "New YouTube Shorts 📲 Mini HumanitZ 🧟‍♂️ Urban Warfare Against the Undead 🏙️ #HumanitZ #TiltShift @humanitzgame\nMore on my channel, link in replies 👇"
+      },
+      "reddit": [
+        {
+          "name": "My profile",
+          "title": "New YouTube Shorts 📲 Mini HumanitZ 🧟‍♂️ Urban Warfare Against the Undead 🏙️",
+          "url": "https://youtube.com/shorts/KvwWzJ1qMms",
+          "submit_url": "https://www.reddit.com/User/Jazzlike-Grand-2361/submit/?type=LINK&url=https%3A%2F%2Fyoutube.com%2Fshorts%2FKvwWzJ1qMms&title=New%20YouTube%20Shorts%20%F0%9F%93%B2%20Mini%20HumanitZ%20%F0%9F%A7%9F%E2%80%8D%E2%99%82%EF%B8%8F%20Urban%20Warfare%20Against%20the%20Undead%20%F0%9F%8F%99%EF%B8%8F",
+          "button": "Post to profile",
+          "hint": "Opens in Safari (log in to Reddit there once)."
+        },
+        {
+          "name": "Pick a subreddit",
+          "title": "Mini HumanitZ 🧟‍♂️ Urban Warfare Against the Undead 🏙️",
+          "url": "https://youtube.com/shorts/KvwWzJ1qMms",
+          "submit_url": "https://www.reddit.com/submit/?type=LINK&url=https%3A%2F%2Fyoutube.com%2Fshorts%2FKvwWzJ1qMms&title=Mini%20HumanitZ%20%F0%9F%A7%9F%E2%80%8D%E2%99%82%EF%B8%8F%20Urban%20Warfare%20Against%20the%20Undead%20%F0%9F%8F%99%EF%B8%8F",
+          "button": "Choose subreddit",
+          "hint": ""
+        }
+      ]
+    },
+    {
       "id": "gE7tK8p53T8",
       "kind": "short",
       "title": "Mini Battlefield 6 🎰 Casino Heist Chaos 💥 | Part 4 of 4#Battlefield6 #BF6 #TiltShift #Gaming",
@@ -735,6 +771,13 @@
         ],
         "videos": [
           {
+            "id": "KvwWzJ1qMms",
+            "title": "Mini HumanitZ 🧟‍♂️ Urban Warfare Against the Undead 🏙️",
+            "link": "https://youtube.com/shorts/KvwWzJ1qMms",
+            "kind": "short",
+            "published": "2026-12-15T11:15:03+00:00"
+          },
+          {
             "id": "M1wYuUWjx3I",
             "title": "Mini HumanitZ 🧟‍♂️ Clearing Out the Infested Cargo Shipyard 🚢",
             "link": "https://youtu.be/M1wYuUWjx3I",
@@ -1030,11 +1073,11 @@
           }
         ],
         "latest": {
-          "id": "M1wYuUWjx3I",
-          "title": "Mini HumanitZ 🧟‍♂️ Clearing Out the Infested Cargo Shipyard 🚢",
-          "link": "https://youtu.be/M1wYuUWjx3I",
-          "kind": "video",
-          "published": "2026-12-14T06:00:14+00:00"
+          "id": "KvwWzJ1qMms",
+          "title": "Mini HumanitZ 🧟‍♂️ Urban Warfare Against the Undead 🏙️",
+          "link": "https://youtube.com/shorts/KvwWzJ1qMms",
+          "kind": "short",
+          "published": "2026-12-15T11:15:03+00:00"
         }
       },
       {
