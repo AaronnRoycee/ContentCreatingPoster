@@ -2,6 +2,42 @@
   "timezone": "America/Chicago",
   "drafts": [
     {
+      "id": "izKmhZsIpis",
+      "kind": "video",
+      "title": "Mini Arc Raiders: The Matriarch Survives the Battle at Blue Gate 💥🔥 [Tilt-Shift]",
+      "game": "ARC Raiders",
+      "published": "2026-12-21T11:00:38+00:00",
+      "link": "https://youtu.be/izKmhZsIpis",
+      "thumbnail": "https://i.ytimg.com/vi/izKmhZsIpis/hqdefault.jpg",
+      "x": {
+        "text": "New Video On My Channel 🎬 Mini Arc Raiders: The Matriarch Survives the Battle at Blue Gate 💥🔥 [Tilt-Shift] #ARCRaiders #TiltShift\nhttps://youtu.be/izKmhZsIpis",
+        "intent_url": "https://x.com/intent/post?text=New%20Video%20On%20My%20Channel%20%F0%9F%8E%AC%20Mini%20Arc%20Raiders%3A%20The%20Matriarch%20Survives%20the%20Battle%20at%20Blue%20Gate%20%F0%9F%92%A5%F0%9F%94%A5%20%5BTilt-Shift%5D%20%23ARCRaiders%20%23TiltShift%0Ahttps%3A%2F%2Fyoutu.be%2FizKmhZsIpis",
+        "mention": "ARCRaidersGame",
+        "text_tagged": "New Video On My Channel 🎬 Mini Arc Raiders: The Matriarch Survives the Battle at Blue Gate 💥🔥 [Tilt-Shift] #ARCRaiders #TiltShift @ARCRaidersGame\nhttps://youtu.be/izKmhZsIpis",
+        "intent_url_tagged": "https://x.com/intent/post?text=New%20Video%20On%20My%20Channel%20%F0%9F%8E%AC%20Mini%20Arc%20Raiders%3A%20The%20Matriarch%20Survives%20the%20Battle%20at%20Blue%20Gate%20%F0%9F%92%A5%F0%9F%94%A5%20%5BTilt-Shift%5D%20%23ARCRaiders%20%23TiltShift%20%40ARCRaidersGame%0Ahttps%3A%2F%2Fyoutu.be%2FizKmhZsIpis",
+        "video_text": "New Video On My Channel 🎬 Mini Arc Raiders: The Matriarch Survives the Battle at Blue Gate 💥🔥 [Tilt-Shift] #ARCRaiders #TiltShift\nFull video in replies 👇",
+        "video_text_tagged": "New Video On My Channel 🎬 Mini Arc Raiders: The Matriarch Survives the Battle at Blue Gate 💥🔥 [Tilt-Shift] #ARCRaiders #TiltShift @ARCRaidersGame\nFull video in replies 👇"
+      },
+      "reddit": [
+        {
+          "name": "My profile",
+          "title": "New Video On My Channel 🎬 Mini Arc Raiders: The Matriarch Survives the Battle at Blue Gate 💥🔥 [Tilt-Shift]",
+          "url": "https://youtu.be/izKmhZsIpis",
+          "submit_url": "https://www.reddit.com/User/Jazzlike-Grand-2361/submit/?type=LINK&url=https%3A%2F%2Fyoutu.be%2FizKmhZsIpis&title=New%20Video%20On%20My%20Channel%20%F0%9F%8E%AC%20Mini%20Arc%20Raiders%3A%20The%20Matriarch%20Survives%20the%20Battle%20at%20Blue%20Gate%20%F0%9F%92%A5%F0%9F%94%A5%20%5BTilt-Shift%5D",
+          "button": "Post to profile",
+          "hint": "Opens in Safari (log in to Reddit there once)."
+        },
+        {
+          "name": "Pick a subreddit",
+          "title": "Mini Arc Raiders: The Matriarch Survives the Battle at Blue Gate 💥🔥 [Tilt-Shift]",
+          "url": "https://youtu.be/izKmhZsIpis",
+          "submit_url": "https://www.reddit.com/submit/?type=LINK&url=https%3A%2F%2Fyoutu.be%2FizKmhZsIpis&title=Mini%20Arc%20Raiders%3A%20The%20Matriarch%20Survives%20the%20Battle%20at%20Blue%20Gate%20%F0%9F%92%A5%F0%9F%94%A5%20%5BTilt-Shift%5D",
+          "button": "Choose subreddit",
+          "hint": ""
+        }
+      ]
+    },
+    {
       "id": "AnBCczDSQIk",
       "kind": "short",
       "title": "Mini HumanitZ ⛈️ Surviving the Storm, Battling the Horde! 🧟 Part 4 of 5#HumanitZ #TiltShift #Zombie",
@@ -1345,6 +1381,13 @@
         ],
         "videos": [
           {
+            "id": "izKmhZsIpis",
+            "title": "Mini Arc Raiders: The Matriarch Survives the Battle at Blue Gate 💥🔥 [Tilt-Shift]",
+            "link": "https://youtu.be/izKmhZsIpis",
+            "kind": "video",
+            "published": "2026-12-21T11:00:38+00:00"
+          },
+          {
             "id": "kkq5gSc1vC4",
             "title": "Mini ARC Raiders: PvE All-Out War Against the Queen 👑💥 [Tilt-Shift]",
             "link": "https://youtu.be/kkq5gSc1vC4",
@@ -2368,11 +2411,11 @@
           }
         ],
         "latest": {
-          "id": "kkq5gSc1vC4",
-          "title": "Mini ARC Raiders: PvE All-Out War Against the Queen 👑💥 [Tilt-Shift]",
-          "link": "https://youtu.be/kkq5gSc1vC4",
+          "id": "izKmhZsIpis",
+          "title": "Mini Arc Raiders: The Matriarch Survives the Battle at Blue Gate 💥🔥 [Tilt-Shift]",
+          "link": "https://youtu.be/izKmhZsIpis",
           "kind": "video",
-          "published": "2026-11-30T11:00:35+00:00"
+          "published": "2026-12-21T11:00:38+00:00"
         }
       },
       {
