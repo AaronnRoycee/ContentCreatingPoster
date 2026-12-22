@@ -2,6 +2,42 @@
   "timezone": "America/Chicago",
   "drafts": [
     {
+      "id": "o1sdMpp17ZY",
+      "kind": "short",
+      "title": "Mini GTA 6 🚁 Bugging People With The Drone! #GTA6 #GTAVI #TiltShift #Gaming",
+      "game": "GTA 6",
+      "published": "2026-12-22T11:45:35+00:00",
+      "link": "https://youtube.com/shorts/o1sdMpp17ZY",
+      "thumbnail": "https://i.ytimg.com/vi/o1sdMpp17ZY/hqdefault.jpg",
+      "x": {
+        "text": "New YouTube Shorts 📲 Mini GTA 6 🚁 Bugging People With The Drone! #GTA6 #TiltShift\nhttps://youtube.com/shorts/o1sdMpp17ZY",
+        "intent_url": "https://x.com/intent/post?text=New%20YouTube%20Shorts%20%F0%9F%93%B2%20Mini%20GTA%206%20%F0%9F%9A%81%20Bugging%20People%20With%20The%20Drone%21%20%23GTA6%20%23TiltShift%0Ahttps%3A%2F%2Fyoutube.com%2Fshorts%2Fo1sdMpp17ZY",
+        "mention": "RockstarGames",
+        "text_tagged": "New YouTube Shorts 📲 Mini GTA 6 🚁 Bugging People With The Drone! #GTA6 #TiltShift @RockstarGames\nhttps://youtube.com/shorts/o1sdMpp17ZY",
+        "intent_url_tagged": "https://x.com/intent/post?text=New%20YouTube%20Shorts%20%F0%9F%93%B2%20Mini%20GTA%206%20%F0%9F%9A%81%20Bugging%20People%20With%20The%20Drone%21%20%23GTA6%20%23TiltShift%20%40RockstarGames%0Ahttps%3A%2F%2Fyoutube.com%2Fshorts%2Fo1sdMpp17ZY",
+        "video_text": "New YouTube Shorts 📲 Mini GTA 6 🚁 Bugging People With The Drone! #GTA6 #TiltShift\nMore on my channel, link in replies 👇",
+        "video_text_tagged": "New YouTube Shorts 📲 Mini GTA 6 🚁 Bugging People With The Drone! #GTA6 #TiltShift @RockstarGames\nMore on my channel, link in replies 👇"
+      },
+      "reddit": [
+        {
+          "name": "My profile",
+          "title": "New YouTube Shorts 📲 Mini GTA 6 🚁 Bugging People With The Drone!",
+          "url": "https://youtube.com/shorts/o1sdMpp17ZY",
+          "submit_url": "https://www.reddit.com/User/Jazzlike-Grand-2361/submit/?type=LINK&url=https%3A%2F%2Fyoutube.com%2Fshorts%2Fo1sdMpp17ZY&title=New%20YouTube%20Shorts%20%F0%9F%93%B2%20Mini%20GTA%206%20%F0%9F%9A%81%20Bugging%20People%20With%20The%20Drone%21",
+          "button": "Post to profile",
+          "hint": "Opens in Safari (log in to Reddit there once)."
+        },
+        {
+          "name": "Pick a subreddit",
+          "title": "Mini GTA 6 🚁 Bugging People With The Drone!",
+          "url": "https://youtube.com/shorts/o1sdMpp17ZY",
+          "submit_url": "https://www.reddit.com/submit/?type=LINK&url=https%3A%2F%2Fyoutube.com%2Fshorts%2Fo1sdMpp17ZY&title=Mini%20GTA%206%20%F0%9F%9A%81%20Bugging%20People%20With%20The%20Drone%21",
+          "button": "Choose subreddit",
+          "hint": ""
+        }
+      ]
+    },
+    {
       "id": "r_UTwJTAv5A",
       "kind": "short",
       "title": "Mini HumanitZ ⛈️ Surviving the Storm, Battling the Horde! 🧟 Part 5 of 5#HumanitZ #TiltShift #Zombie",
@@ -2475,6 +2511,13 @@
         ],
         "videos": [
           {
+            "id": "o1sdMpp17ZY",
+            "title": "Mini GTA 6 🚁 Bugging People With The Drone!",
+            "link": "https://youtube.com/shorts/o1sdMpp17ZY",
+            "kind": "short",
+            "published": "2026-12-22T11:45:35+00:00"
+          },
+          {
             "id": "WjPubXV9d2k",
             "title": "Mini GTA 6 🌴 Life in Key Lento, Day & Night 🌇",
             "link": "https://youtube.com/shorts/WjPubXV9d2k",
@@ -2497,11 +2540,11 @@
           }
         ],
         "latest": {
-          "id": "WjPubXV9d2k",
-          "title": "Mini GTA 6 🌴 Life in Key Lento, Day & Night 🌇",
-          "link": "https://youtube.com/shorts/WjPubXV9d2k",
+          "id": "o1sdMpp17ZY",
+          "title": "Mini GTA 6 🚁 Bugging People With The Drone!",
+          "link": "https://youtube.com/shorts/o1sdMpp17ZY",
           "kind": "short",
-          "published": "2026-12-04T11:30:20+00:00"
+          "published": "2026-12-22T11:45:35+00:00"
         }
       },
       {
