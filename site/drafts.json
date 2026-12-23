@@ -2,6 +2,42 @@
   "timezone": "America/Chicago",
   "drafts": [
     {
+      "id": "AhtMtttrN10",
+      "kind": "video",
+      "title": "Mini Arc Raiders: Raiders Unite to Take Down the Queen 🤝🔥 [Tilt-Shift]",
+      "game": "ARC Raiders",
+      "published": "2026-12-23T11:15:10+00:00",
+      "link": "https://youtu.be/AhtMtttrN10",
+      "thumbnail": "https://i.ytimg.com/vi/AhtMtttrN10/hqdefault.jpg",
+      "x": {
+        "text": "New Video On My Channel 🎬 Mini Arc Raiders: Raiders Unite to Take Down the Queen 🤝🔥 [Tilt-Shift] #ARCRaiders #TiltShift\nhttps://youtu.be/AhtMtttrN10",
+        "intent_url": "https://x.com/intent/post?text=New%20Video%20On%20My%20Channel%20%F0%9F%8E%AC%20Mini%20Arc%20Raiders%3A%20Raiders%20Unite%20to%20Take%20Down%20the%20Queen%20%F0%9F%A4%9D%F0%9F%94%A5%20%5BTilt-Shift%5D%20%23ARCRaiders%20%23TiltShift%0Ahttps%3A%2F%2Fyoutu.be%2FAhtMtttrN10",
+        "mention": "ARCRaidersGame",
+        "text_tagged": "New Video On My Channel 🎬 Mini Arc Raiders: Raiders Unite to Take Down the Queen 🤝🔥 [Tilt-Shift] #ARCRaiders #TiltShift @ARCRaidersGame\nhttps://youtu.be/AhtMtttrN10",
+        "intent_url_tagged": "https://x.com/intent/post?text=New%20Video%20On%20My%20Channel%20%F0%9F%8E%AC%20Mini%20Arc%20Raiders%3A%20Raiders%20Unite%20to%20Take%20Down%20the%20Queen%20%F0%9F%A4%9D%F0%9F%94%A5%20%5BTilt-Shift%5D%20%23ARCRaiders%20%23TiltShift%20%40ARCRaidersGame%0Ahttps%3A%2F%2Fyoutu.be%2FAhtMtttrN10",
+        "video_text": "New Video On My Channel 🎬 Mini Arc Raiders: Raiders Unite to Take Down the Queen 🤝🔥 [Tilt-Shift] #ARCRaiders #TiltShift\nFull video in replies 👇",
+        "video_text_tagged": "New Video On My Channel 🎬 Mini Arc Raiders: Raiders Unite to Take Down the Queen 🤝🔥 [Tilt-Shift] #ARCRaiders #TiltShift @ARCRaidersGame\nFull video in replies 👇"
+      },
+      "reddit": [
+        {
+          "name": "My profile",
+          "title": "New Video On My Channel 🎬 Mini Arc Raiders: Raiders Unite to Take Down the Queen 🤝🔥 [Tilt-Shift]",
+          "url": "https://youtu.be/AhtMtttrN10",
+          "submit_url": "https://www.reddit.com/User/Jazzlike-Grand-2361/submit/?type=LINK&url=https%3A%2F%2Fyoutu.be%2FAhtMtttrN10&title=New%20Video%20On%20My%20Channel%20%F0%9F%8E%AC%20Mini%20Arc%20Raiders%3A%20Raiders%20Unite%20to%20Take%20Down%20the%20Queen%20%F0%9F%A4%9D%F0%9F%94%A5%20%5BTilt-Shift%5D",
+          "button": "Post to profile",
+          "hint": "Opens in Safari (log in to Reddit there once)."
+        },
+        {
+          "name": "Pick a subreddit",
+          "title": "Mini Arc Raiders: Raiders Unite to Take Down the Queen 🤝🔥 [Tilt-Shift]",
+          "url": "https://youtu.be/AhtMtttrN10",
+          "submit_url": "https://www.reddit.com/submit/?type=LINK&url=https%3A%2F%2Fyoutu.be%2FAhtMtttrN10&title=Mini%20Arc%20Raiders%3A%20Raiders%20Unite%20to%20Take%20Down%20the%20Queen%20%F0%9F%A4%9D%F0%9F%94%A5%20%5BTilt-Shift%5D",
+          "button": "Choose subreddit",
+          "hint": ""
+        }
+      ]
+    },
+    {
       "id": "o1sdMpp17ZY",
       "kind": "short",
       "title": "Mini GTA 6 🚁 Bugging People With The Drone! #GTA6 #GTAVI #TiltShift #Gaming",
@@ -1460,6 +1496,13 @@
         ],
         "videos": [
           {
+            "id": "AhtMtttrN10",
+            "title": "Mini Arc Raiders: Raiders Unite to Take Down the Queen 🤝🔥 [Tilt-Shift]",
+            "link": "https://youtu.be/AhtMtttrN10",
+            "kind": "video",
+            "published": "2026-12-23T11:15:10+00:00"
+          },
+          {
             "id": "izKmhZsIpis",
             "title": "Mini Arc Raiders: The Matriarch Survives the Battle at Blue Gate 💥🔥 [Tilt-Shift]",
             "link": "https://youtu.be/izKmhZsIpis",
@@ -2490,11 +2533,11 @@
           }
         ],
         "latest": {
-          "id": "izKmhZsIpis",
-          "title": "Mini Arc Raiders: The Matriarch Survives the Battle at Blue Gate 💥🔥 [Tilt-Shift]",
-          "link": "https://youtu.be/izKmhZsIpis",
+          "id": "AhtMtttrN10",
+          "title": "Mini Arc Raiders: Raiders Unite to Take Down the Queen 🤝🔥 [Tilt-Shift]",
+          "link": "https://youtu.be/AhtMtttrN10",
           "kind": "video",
-          "published": "2026-12-21T11:00:38+00:00"
+          "published": "2026-12-23T11:15:10+00:00"
         }
       },
       {
