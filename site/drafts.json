@@ -2,6 +2,42 @@
   "timezone": "America/Chicago",
   "drafts": [
     {
+      "id": "K-XWC73yhZ4",
+      "kind": "short",
+      "title": "Mini ARC Raiders 🤖 Close Scrutiny Chaos! 💥 Part 3/5 #ArcRaiders #TiltShift #Shorts",
+      "game": "ARC Raiders",
+      "published": "2026-12-29T11:15:32+00:00",
+      "link": "https://youtube.com/shorts/K-XWC73yhZ4",
+      "thumbnail": "https://i.ytimg.com/vi/K-XWC73yhZ4/hqdefault.jpg",
+      "x": {
+        "text": "New YouTube Shorts 📲 Mini ARC Raiders 🤖 Close Scrutiny Chaos! 💥 Part 3/5 #ARCRaiders #TiltShift\nhttps://youtube.com/shorts/K-XWC73yhZ4",
+        "intent_url": "https://x.com/intent/post?text=New%20YouTube%20Shorts%20%F0%9F%93%B2%20Mini%20ARC%20Raiders%20%F0%9F%A4%96%20Close%20Scrutiny%20Chaos%21%20%F0%9F%92%A5%20Part%203%2F5%20%23ARCRaiders%20%23TiltShift%0Ahttps%3A%2F%2Fyoutube.com%2Fshorts%2FK-XWC73yhZ4",
+        "mention": "ARCRaidersGame",
+        "text_tagged": "New YouTube Shorts 📲 Mini ARC Raiders 🤖 Close Scrutiny Chaos! 💥 Part 3/5 #ARCRaiders #TiltShift @ARCRaidersGame\nhttps://youtube.com/shorts/K-XWC73yhZ4",
+        "intent_url_tagged": "https://x.com/intent/post?text=New%20YouTube%20Shorts%20%F0%9F%93%B2%20Mini%20ARC%20Raiders%20%F0%9F%A4%96%20Close%20Scrutiny%20Chaos%21%20%F0%9F%92%A5%20Part%203%2F5%20%23ARCRaiders%20%23TiltShift%20%40ARCRaidersGame%0Ahttps%3A%2F%2Fyoutube.com%2Fshorts%2FK-XWC73yhZ4",
+        "video_text": "New YouTube Shorts 📲 Mini ARC Raiders 🤖 Close Scrutiny Chaos! 💥 Part 3/5 #ARCRaiders #TiltShift\nMore on my channel, link in replies 👇",
+        "video_text_tagged": "New YouTube Shorts 📲 Mini ARC Raiders 🤖 Close Scrutiny Chaos! 💥 Part 3/5 #ARCRaiders #TiltShift @ARCRaidersGame\nMore on my channel, link in replies 👇"
+      },
+      "reddit": [
+        {
+          "name": "My profile",
+          "title": "New YouTube Shorts 📲 Mini ARC Raiders 🤖 Close Scrutiny Chaos! 💥 Part 3/5",
+          "url": "https://youtube.com/shorts/K-XWC73yhZ4",
+          "submit_url": "https://www.reddit.com/User/Jazzlike-Grand-2361/submit/?type=LINK&url=https%3A%2F%2Fyoutube.com%2Fshorts%2FK-XWC73yhZ4&title=New%20YouTube%20Shorts%20%F0%9F%93%B2%20Mini%20ARC%20Raiders%20%F0%9F%A4%96%20Close%20Scrutiny%20Chaos%21%20%F0%9F%92%A5%20Part%203%2F5",
+          "button": "Post to profile",
+          "hint": "Opens in Safari (log in to Reddit there once)."
+        },
+        {
+          "name": "Pick a subreddit",
+          "title": "Mini ARC Raiders 🤖 Close Scrutiny Chaos! 💥 Part 3/5",
+          "url": "https://youtube.com/shorts/K-XWC73yhZ4",
+          "submit_url": "https://www.reddit.com/submit/?type=LINK&url=https%3A%2F%2Fyoutube.com%2Fshorts%2FK-XWC73yhZ4&title=Mini%20ARC%20Raiders%20%F0%9F%A4%96%20Close%20Scrutiny%20Chaos%21%20%F0%9F%92%A5%20Part%203%2F5",
+          "button": "Choose subreddit",
+          "hint": ""
+        }
+      ]
+    },
+    {
       "id": "if-F-JAqhcQ",
       "kind": "video",
       "title": "Mini Arc Raiders: Queen Takedown in the Pouring Rain 🌧️💥 [Tilt-Shift]",
@@ -1748,6 +1784,13 @@
         ],
         "videos": [
           {
+            "id": "K-XWC73yhZ4",
+            "title": "Mini ARC Raiders 🤖 Close Scrutiny Chaos! 💥 Part 3/5",
+            "link": "https://youtube.com/shorts/K-XWC73yhZ4",
+            "kind": "short",
+            "published": "2026-12-29T11:15:32+00:00"
+          },
+          {
             "id": "if-F-JAqhcQ",
             "title": "Mini Arc Raiders: Queen Takedown in the Pouring Rain 🌧️💥 [Tilt-Shift]",
             "link": "https://youtu.be/if-F-JAqhcQ",
@@ -2806,11 +2849,11 @@
           }
         ],
         "latest": {
-          "id": "if-F-JAqhcQ",
-          "title": "Mini Arc Raiders: Queen Takedown in the Pouring Rain 🌧️💥 [Tilt-Shift]",
-          "link": "https://youtu.be/if-F-JAqhcQ",
-          "kind": "video",
-          "published": "2026-12-28T11:15:19+00:00"
+          "id": "K-XWC73yhZ4",
+          "title": "Mini ARC Raiders 🤖 Close Scrutiny Chaos! 💥 Part 3/5",
+          "link": "https://youtube.com/shorts/K-XWC73yhZ4",
+          "kind": "short",
+          "published": "2026-12-29T11:15:32+00:00"
         }
       },
       {
