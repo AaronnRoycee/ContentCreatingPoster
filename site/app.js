@@ -669,7 +669,7 @@ list.addEventListener("input", (e) => {
 
 const AI_KEY = "rk-gemini-key";
 const AI_MODEL_KEY = "rk-gemini-model";
-const ai = { busy: {}, results: {}, errors: {}, titleTopic: "", titleKind: "short", titleIdea: "", replyPost: "" };
+const ai = { busy: {}, results: {}, errors: {}, titleTopic: "", titleKind: "short", titleIdea: "", replyPost: "", postUrl: "", post: null, postError: "", postLoading: false };
 const AI_CHANNEL = `Channel: "RK | Mini Gaming" (handle @RoyceeKeanuu) on YouTube, TikTok, Instagram and X.
 Content: real gameplay (plus some real-life city footage like Dallas) edited with a tilt-shift effect, so everything looks like a tiny miniature model / diorama / toy world.
 Video titles usually start with "Mini <Game>" (e.g. "Mini ARC Raiders: The Queen [Full Battle]"). Main games: ARC Raiders, HumanitZ, Battlefield 6, GTA 6, Foxhole.
@@ -731,13 +731,71 @@ function aiStatus(id) {
   return ai.errors[id] ? `<div class="hint">${esc(ai.errors[id])}</div>` : "";
 }
 
+async function fetchXPost(url) {
+  const m = String(url).match(/(?:x|twitter)\.com\/([^/?#]+)\/status(?:es)?\/(\d+)/i);
+  if (!m) throw new Error("That doesn't look like an X post link.");
+  const [, user, id] = m;
+  try {
+    const r = await fetch(`https://api.fxtwitter.com/${user}/status/${id}`);
+    const t = r.ok && (await r.json()).tweet;
+    if (t && t.text !== undefined) {
+      const media = t.media?.videos?.length ? "video" : t.media?.photos?.length ? "photo" : t.media ? "media" : null;
+      return { url, handle: t.author?.screen_name || user, name: t.author?.name || "", text: t.text || "", likes: t.likes, replies: t.replies, views: t.views, media, replyingTo: t.replying_to || null };
+    }
+  } catch {}
+  const r = await fetch(`https://publish.x.com/oembed?omit_script=1&url=${encodeURIComponent(`https://x.com/${user}/status/${id}`)}`);
+  if (!r.ok) throw new Error("Couldn't read that post (it may be private, deleted, or age-restricted). You can still describe it below.");
+  const o = await r.json();
+  const doc = new DOMParser().parseFromString(o.html || "", "text/html");
+  return { url, handle: (o.author_url || "").split("/").pop() || user, name: o.author_name || "", text: doc.querySelector("p")?.textContent || "", media: /pic\.(x|twitter)\.com/.test(o.html || "") ? "media" : null };
+}
+
+function detectReplyGame(post) {
+  const hay = `${post.text} ${post.handle} ${post.name}`.toLowerCase().replace(/\s+/g, "");
+  return data.reply.games.findIndex((g) => hay.includes(g.name.toLowerCase().replace(/\s+/g, "")));
+}
+
+async function loadXPost(url) {
+  ai.postLoading = true;
+  ai.postError = "";
+  ai.post = null;
+  render();
+  try {
+    ai.post = await fetchXPost(url);
+    const gi = detectReplyGame(ai.post);
+    if (gi >= 0 && gi !== reply.game) {
+      reply.game = gi;
+      const g = data.reply.games[gi];
+      if (!g.videos.length) reply.withLink = false;
+      chooseVideo(g, false);
+      suggestReply(false);
+      toast(`Switched to ${g.name}`);
+    }
+  } catch (e) {
+    ai.postError = e.message;
+  }
+  ai.postLoading = false;
+  render();
+}
+
+function postPreviewHtml() {
+  if (ai.postLoading) return '<div class="meta">Reading the post…</div>';
+  if (ai.postError) return `<div class="hint">${esc(ai.postError)}</div>`;
+  const p = ai.post;
+  if (!p) return "";
+  const stats = [p.likes != null && `❤ ${compact(p.likes)}`, p.replies != null && `💬 ${compact(p.replies)}`, p.views != null && `👁 ${compact(p.views)}`, p.media && `🎬 has ${p.media}`].filter(Boolean).join(" · ");
+  return `<div class="post-preview"><div class="meta">@${esc(p.handle)}${p.name ? ` (${esc(p.name)})` : ""}${stats ? ` · ${stats}` : ""}</div><div>${esc(p.text || "(no text)")}</div></div>`;
+}
+
 function aiReplyHtml(g) {
   if (!aiKey()) return '<div class="meta">✨ Want replies written for the exact post? Add a free Gemini key in the <a href="#ai">AI tab</a>.</div>';
   const out = ai.results.reply?.replies || [];
   return `
-  <details class="stats ai-box" ${out.length || ai.busy.reply ? "open" : ""}>
+  <details class="stats ai-box" ${out.length || ai.busy.reply || ai.postUrl || ai.replyPost ? "open" : ""}>
     <summary>✨ Write replies with AI</summary>
-    <textarea id="aiPost" class="field" rows="3" placeholder="Paste the post you're replying to, or describe it (e.g. 'Embark posted a new Matriarch trailer')">${esc(ai.replyPost)}</textarea>
+    <input id="aiPostUrl" class="field" type="url" inputmode="url" placeholder="Paste the X post link (in X: Share → Copy link)" value="${esc(ai.postUrl)}">
+    ${postPreviewHtml()}
+    <textarea id="aiPost" class="field" rows="2" placeholder="${ai.post ? "Optional notes, e.g. 'make it funny' or 'mention the Queen'" : "Or describe the post (e.g. 'Embark posted a new Matriarch trailer'), plus any notes"}">${esc(ai.replyPost)}</textarea>
     <button class="btn track-btn" data-ai="reply" ${ai.busy.reply ? "disabled" : ""}>✨ Write 3 replies for ${esc(g.name)}</button>
     ${aiStatus("reply")}
     ${out.map((t, i) => `<div class="ai-out"><div>${esc(t)}</div><div class="row"><button class="btn small" data-ai-use="${i}">Use this</button><button class="btn small" data-copy="${esc(t)}">Copy</button></div></div>`).join("")}
@@ -747,7 +805,11 @@ function aiReplyHtml(g) {
 function aiReplyPrompt(g) {
   const video = reply.withLink && currentVideo(g);
   return `Write 3 different replies I can post under someone else's post on X about ${g.name}.
-The post: """${ai.replyPost.trim() || `(no text given, a popular ${g.name} post)`}"""
+${ai.post
+    ? `The post, by @${ai.post.handle}${ai.post.name ? ` (${ai.post.name})` : ""}${ai.post.media ? `, with a ${ai.post.media}` : ""}${ai.post.likes != null ? `, ${ai.post.likes} likes and ${ai.post.replies} replies so far` : ""}${ai.post.replyingTo ? `, itself a reply to @${ai.post.replyingTo}` : ""}:
+"""${ai.post.text}"""
+${ai.replyPost.trim() ? `My notes: """${ai.replyPost.trim()}"""` : ""}`
+    : `The post: """${ai.replyPost.trim() || `(no text given, a popular ${g.name} post)`}"""`}
 Rules:
 - React to the post itself first, like a real fan would, then naturally mention that I make tilt-shift / miniature ${g.name} videos (Mini Gaming). Vary the styles: one curious, one hype, one funny.
 - Casual, friendly, not salesy, no "check out my channel" spam. Max 240 characters each. At most 1 emoji each. No hashtags.
@@ -852,6 +914,16 @@ function aiCaptionsHtml(m) {
 
 list.addEventListener("input", (e) => {
   if (e.target.id === "aiPost") ai.replyPost = e.target.value;
+  else if (e.target.id === "aiPostUrl") {
+    ai.postUrl = e.target.value.trim();
+    clearTimeout(ai.postTimer);
+    if (/\/status(?:es)?\/\d+/.test(ai.postUrl)) ai.postTimer = setTimeout(() => loadXPost(ai.postUrl), 400);
+    else if (!ai.postUrl) {
+      ai.post = null;
+      ai.postError = "";
+      render();
+    }
+  }
   else if (e.target.id === "aiIdea") ai.titleIdea = e.target.value;
 });
 list.addEventListener("change", (e) => {

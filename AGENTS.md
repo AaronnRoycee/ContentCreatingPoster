@@ -46,5 +46,5 @@
 
 ## AI (Gemini free tier)
 - The page calls the Gemini API directly from the browser with a key stored per device (`rk-gemini-key`); `aiModel()` lists models and picks the newest non-preview `gemini-*-flash-lite` (else flash, else gemma), cached in `rk-gemini-model`. Free tier: ~500 requests/day for Flash-Lite; prompts may be used by Google, so only public info is sent.
-- Features: Reply tab "✨ Write replies with AI" (post-specific, link appended when the link toggle is on), AI tab (title ideas from top/recent titles per topic, "What's working" 30-day analysis with Studio suggestions), Studio "✨ AI captions".
+- Features: Reply tab "✨ Write replies with AI" (paste an X post link: text/author/likes/media are read via api.fxtwitter.com, falling back to publish.x.com oEmbed, both CORS-enabled and free; the game picker auto-switches if the post mentions a game; link appended when the link toggle is on), AI tab (title ideas from top/recent titles per topic, "What's working" 30-day analysis with Studio suggestions), Studio "✨ AI captions".
 - Not possible for free (checked Dec 2026): X API posting is pay-per-use; Reddit closed new Data API access on 2026-10-31 (public access ends March 2027); GitHub Models was retired 2026-07-30.
