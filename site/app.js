@@ -149,7 +149,7 @@ function route() {
   const h = location.hash;
   if (h.startsWith("#v/")) return { view: "video", id: decodeURIComponent(h.slice(3)) };
   if (h.startsWith("#lib/")) return { view: "libvideo", id: decodeURIComponent(h.slice(5)) };
-  return { view: { "#done": "done", "#reply": "reply", "#library": "library", "#studio": "studio" }[h] || "todo" };
+  return { view: { "#done": "done", "#reply": "reply", "#library": "library", "#studio": "studio", "#ai": "ai" }[h] || "todo" };
 }
 
 function render() {
@@ -162,7 +162,8 @@ function render() {
     <a href="#done" class="tab ${active === "done" ? "active" : ""}">Done <span class="count">${finished.length}</span></a>
     <a href="#reply" class="tab ${active === "reply" ? "active" : ""}">Reply</a>
     <a href="#library" class="tab ${active === "library" ? "active" : ""}">Library</a>
-    <a href="#studio" class="tab ${active === "studio" ? "active" : ""}">Studio</a>`;
+    <a href="#studio" class="tab ${active === "studio" ? "active" : ""}">Studio</a>
+    <a href="#ai" class="tab ${active === "ai" ? "active" : ""}">✨ AI</a>`;
   if (r.view === "video") {
     const d = data.drafts.find((x) => x.id === r.id);
     list.innerHTML = d
@@ -174,6 +175,8 @@ function render() {
     renderLibrary(r);
   } else if (r.view === "studio") {
     renderStudio();
+  } else if (r.view === "ai") {
+    list.innerHTML = aiTabHtml();
   } else if (r.view === "done") {
     list.innerHTML = finished.map(rowHtml).join("") || '<p class="empty">Nothing here yet. Videos move here when you tap "Move to Done" or mark every option done.</p>';
   } else {
@@ -334,7 +337,7 @@ async function loadCatalog() {
   }
   lib.loading = false;
   loadRequests();
-  if (["library", "libvideo", "studio"].includes(route().view)) render();
+  if (["library", "libvideo", "studio", "ai"].includes(route().view)) render();
 }
 
 function requestHtml(d) {
@@ -551,6 +554,7 @@ function montageCard(m) {
     </div>
     <div class="meta">In the share sheet, tap <b>Save Video</b> to keep it in Photos, or pick TikTok / Instagram to post.</div>
     <button class="btn" data-copy="${esc(m.caption)}">Copy caption</button>
+    ${aiCaptionsHtml(m)}
   </article>`;
 }
 
@@ -661,6 +665,235 @@ list.addEventListener("input", (e) => {
   if (e.target.id !== "stTitle") return;
   studio.title = e.target.value;
   studio.titleEdited = true;
+});
+
+const AI_KEY = "rk-gemini-key";
+const AI_MODEL_KEY = "rk-gemini-model";
+const ai = { busy: {}, results: {}, errors: {}, titleTopic: "", titleKind: "short", titleIdea: "", replyPost: "" };
+const AI_CHANNEL = `Channel: "RK | Mini Gaming" (handle @RoyceeKeanuu) on YouTube, TikTok, Instagram and X.
+Content: real gameplay (plus some real-life city footage like Dallas) edited with a tilt-shift effect, so everything looks like a tiny miniature model / diorama / toy world.
+Video titles usually start with "Mini <Game>" (e.g. "Mini ARC Raiders: The Queen [Full Battle]"). Main games: ARC Raiders, HumanitZ, Battlefield 6, GTA 6, Foxhole.
+Goal: grow YouTube subscribers and views (monetized), and TikTok.`;
+
+const aiKey = () => localStorage.getItem(AI_KEY);
+
+async function aiModel() {
+  const cached = localStorage.getItem(AI_MODEL_KEY);
+  if (cached) return cached;
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${encodeURIComponent(aiKey())}`);
+  if (!r.ok) throw new Error(r.status === 400 || r.status === 403 ? "The Gemini key didn't work. Check it in the AI tab." : `Couldn't list AI models (${r.status})`);
+  const models = ((await r.json()).models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent")).map((m) => m.name);
+  const version = (n) => Number((n.match(/(\d+(?:\.\d+)?)/) || [0, 0])[1]);
+  const pick = (re) => models.filter((n) => re.test(n) && !/preview|exp|image|tts|live|audio|embed/i.test(n)).sort((a, b) => version(b) - version(a))[0];
+  const model = pick(/gemini.*flash-lite/i) || pick(/gemini.*flash/i) || pick(/gemma/i);
+  if (!model) throw new Error("No free text model is available for this key.");
+  localStorage.setItem(AI_MODEL_KEY, model);
+  return model;
+}
+
+async function aiAsk(prompt, retry = true) {
+  if (!aiKey()) throw new Error("Add your free Gemini key in the AI tab first.");
+  const model = await aiModel();
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/${model}:generateContent?key=${encodeURIComponent(aiKey())}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text: `${AI_CHANNEL}\n\n${prompt}\n\nAnswer with JSON only.` }] }],
+      generationConfig: { temperature: 0.95, ...(/gemini/i.test(model) ? { responseMimeType: "application/json" } : {}) },
+    }),
+  });
+  if (r.status === 404 && retry) {
+    localStorage.removeItem(AI_MODEL_KEY);
+    return aiAsk(prompt, false);
+  }
+  if (r.status === 429) throw new Error("Free AI limit reached for now. Try again later (it resets daily).");
+  if (!r.ok) throw new Error(`AI request failed (${r.status})`);
+  const text = ((await r.json()).candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
+  const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+  return JSON.parse(json);
+}
+
+async function aiRun(id, fn) {
+  ai.busy[id] = true;
+  ai.errors[id] = "";
+  render();
+  try {
+    ai.results[id] = await fn();
+  } catch (e) {
+    ai.errors[id] = e.message || String(e);
+  }
+  ai.busy[id] = false;
+  render();
+}
+
+function aiStatus(id) {
+  if (ai.busy[id]) return '<div class="meta">✨ Thinking…</div>';
+  return ai.errors[id] ? `<div class="hint">${esc(ai.errors[id])}</div>` : "";
+}
+
+function aiReplyHtml(g) {
+  if (!aiKey()) return '<div class="meta">✨ Want replies written for the exact post? Add a free Gemini key in the <a href="#ai">AI tab</a>.</div>';
+  const out = ai.results.reply?.replies || [];
+  return `
+  <details class="stats ai-box" ${out.length || ai.busy.reply ? "open" : ""}>
+    <summary>✨ Write replies with AI</summary>
+    <textarea id="aiPost" class="field" rows="3" placeholder="Paste the post you're replying to, or describe it (e.g. 'Embark posted a new Matriarch trailer')">${esc(ai.replyPost)}</textarea>
+    <button class="btn track-btn" data-ai="reply" ${ai.busy.reply ? "disabled" : ""}>✨ Write 3 replies for ${esc(g.name)}</button>
+    ${aiStatus("reply")}
+    ${out.map((t, i) => `<div class="ai-out"><div>${esc(t)}</div><div class="row"><button class="btn small" data-ai-use="${i}">Use this</button><button class="btn small" data-copy="${esc(t)}">Copy</button></div></div>`).join("")}
+  </details>`;
+}
+
+function aiReplyPrompt(g) {
+  const video = reply.withLink && currentVideo(g);
+  return `Write 3 different replies I can post under someone else's post on X about ${g.name}.
+The post: """${ai.replyPost.trim() || `(no text given, a popular ${g.name} post)`}"""
+Rules:
+- React to the post itself first, like a real fan would, then naturally mention that I make tilt-shift / miniature ${g.name} videos (Mini Gaming). Vary the styles: one curious, one hype, one funny.
+- Casual, friendly, not salesy, no "check out my channel" spam. Max 240 characters each. At most 1 emoji each. No hashtags.
+${video ? `- Each reply must end with this exact link: ${video.link} (my video "${shortTitle(video, g.name)}", a ${video.kind === "short" ? "Short" : "long video"}).` : "- Do not include any links."}
+Return {"replies": ["...", "...", "..."]}`;
+}
+
+async function aiTitles() {
+  const vids = lib.catalog.videos.filter((v) => topicOf(v) === ai.titleTopic);
+  const top = [...vids].sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 12);
+  const recent = [...vids].sort((a, b) => b.published.localeCompare(a.published)).slice(0, 8);
+  const fmt = (v) => `- "${v.title}" (${v.kind}, ${v.views} views)`;
+  return aiAsk(`Suggest 8 YouTube ${ai.titleKind === "short" ? "Shorts" : "long video"} titles for my next Mini ${ai.titleTopic} upload.
+What happens in it: """${ai.titleIdea.trim() || "not described, use my best titles as inspiration"}"""
+My best-performing ${ai.titleTopic} titles:
+${top.map(fmt).join("\n")}
+My most recent ones:
+${recent.map(fmt).join("\n")}
+Rules: start with "Mini ${ai.titleTopic}", keep under 70 characters before hashtags, curiosity/emotion hooks like my top titles, at most 2 emojis, then 2-3 relevant hashtags including #tiltshift${ai.titleKind === "short" ? " and #shorts" : ""}.
+Return {"titles": [{"title": "...", "why": "short reason"}]}`);
+}
+
+async function aiInsights() {
+  const now = Date.now();
+  const days = (v) => Math.max(1, Math.round((now - new Date(v.published)) / 864e5));
+  const recent = lib.catalog.videos.filter((v) => days(v) <= 30);
+  const top = [...lib.catalog.videos].sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 15);
+  const fmt = (v) => `- [${topicOf(v)}] "${v.title}" (${v.kind}, ${v.views} views, ${days(v)} days old)`;
+  return aiAsk(`Analyze my channel and tell me what's working.
+Uploads from the last 30 days:
+${recent.map(fmt).join("\n")}
+All-time top 15:
+${top.map(fmt).join("\n")}
+I can make Studio montages from old videos: "best" (Best of one game), "tour" (Mini Gaming Tour of several games), "top5" (Top 5 countdown), 30-120 s.
+Return {"summary": "2-3 sentences", "working": ["3-5 bullet insights with numbers"], "ideas": [{"title": "next video title idea", "why": "..."}], "studio": [{"template": "best|tour|top5", "topics": ["Game"], "length": 65, "why": "..."}]}
+Give 4 ideas and 3 studio suggestions.`);
+}
+
+async function aiCaptions(m) {
+  return aiAsk(`Write 3 captions for my new ${Math.round(m.length)}-second vertical montage "${m.title}" (${m.template === "top5" ? "Top 5 countdown" : m.template === "tour" ? "multi-game tour" : "best moments"} of Mini ${m.topics.join(", ")}) for TikTok / Instagram Reels / YouTube Shorts.
+Each: a hook line, one short line about the tilt-shift miniature look, a question to drive comments, then 5-8 hashtags (#minigaming #tiltshift plus game tags).
+Return {"captions": ["...", "...", "..."]}`);
+}
+
+function aiTabHtml() {
+  const key = aiKey();
+  const setup = `
+  <section class="card body ai-box">
+    <h2>✨ AI assistant (free)</h2>
+    ${key
+      ? `<div class="meta">Using ${esc((localStorage.getItem(AI_MODEL_KEY) || "auto-picked model").replace("models/", ""))} with your free Gemini key on this device.</div><button class="btn done-btn small" id="aiKeyRemove">Remove key from this device</button>`
+      : `<div class="meta">Get a free key: open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> → <b>Create API key</b> → copy it. No card needed. Only public info (titles, view counts, the post you paste) is sent to Google.</div>
+         <input id="aiKeyInput" class="field" type="password" autocomplete="off" placeholder="Paste your Gemini API key">
+         <button class="btn track-btn" id="aiKeySave">Save key</button>`}
+    ${aiStatus("key")}
+  </section>`;
+  if (!key) return setup;
+  if (!lib.catalog) {
+    loadCatalog();
+    return `${setup}<p class="empty">Loading your videos…</p>`;
+  }
+  const counts = {};
+  for (const v of lib.catalog.videos) counts[topicOf(v)] = (counts[topicOf(v)] || 0) + 1;
+  const topics = Object.keys(counts).filter((t) => t !== "Other").sort((a, b) => counts[b] - counts[a]);
+  if (!ai.titleTopic) ai.titleTopic = topics[0] || "";
+  const titles = ai.results.titles?.titles || [];
+  const ins = ai.results.insights;
+  return `${setup}
+  <section class="card body ai-box">
+    <h2>📝 Title ideas</h2>
+    <div class="row">
+      <select id="aiTopic" class="field grow">${topics.map((t) => `<option ${t === ai.titleTopic ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
+      <select id="aiKind" class="field grow"><option value="short" ${ai.titleKind === "short" ? "selected" : ""}>Short</option><option value="video" ${ai.titleKind === "video" ? "selected" : ""}>Long video</option></select>
+    </div>
+    <textarea id="aiIdea" class="field" rows="2" placeholder="What happens in the video? (optional)">${esc(ai.titleIdea)}</textarea>
+    <button class="btn track-btn" data-ai="titles" ${ai.busy.titles ? "disabled" : ""}>✨ Suggest titles</button>
+    ${aiStatus("titles")}
+    ${titles.map((t) => `<div class="ai-out"><div><b>${esc(t.title)}</b></div><div class="meta">${esc(t.why || "")}</div><button class="btn small" data-copy="${esc(t.title)}">Copy</button></div>`).join("")}
+  </section>
+  <section class="card body ai-box">
+    <h2>📈 What's working</h2>
+    <div class="meta">Looks at your last 30 days and all-time best videos.</div>
+    <button class="btn track-btn" data-ai="insights" ${ai.busy.insights ? "disabled" : ""}>✨ Analyze my channel</button>
+    ${aiStatus("insights")}
+    ${ins ? `
+      <p>${esc(ins.summary || "")}</p>
+      ${(ins.working || []).length ? `<ul>${ins.working.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
+      ${(ins.ideas || []).length ? `<div class="title">Next video ideas</div>${ins.ideas.map((i) => `<div class="ai-out"><b>${esc(i.title)}</b><div class="meta">${esc(i.why || "")}</div></div>`).join("")}` : ""}
+      ${(ins.studio || []).length ? `<div class="title">Studio video ideas</div>${ins.studio.map((s) => `<div class="ai-out"><b>${esc({ best: "Best of", tour: "Mini Gaming Tour", top5: "Top 5" }[s.template] || s.template)} · ${esc((s.topics || []).join(", "))} · ${esc(String(s.length || 65))} s</b><div class="meta">${esc(s.why || "")}</div></div>`).join("")}<a class="btn" href="#studio">Open Studio</a>` : ""}` : ""}
+  </section>`;
+}
+
+function aiCaptionsHtml(m) {
+  if (!aiKey()) return "";
+  const id = `cap-${m.id}`;
+  const caps = ai.results[id]?.captions || [];
+  return `
+    <button class="btn" data-ai-caption="${esc(m.id)}" ${ai.busy[id] ? "disabled" : ""}>✨ AI captions</button>
+    ${aiStatus(id)}
+    ${caps.map((c) => `<div class="ai-out"><div class="history-text">${esc(c)}</div><button class="btn small" data-copy="${esc(c)}">Copy</button></div>`).join("")}`;
+}
+
+list.addEventListener("input", (e) => {
+  if (e.target.id === "aiPost") ai.replyPost = e.target.value;
+  else if (e.target.id === "aiIdea") ai.titleIdea = e.target.value;
+});
+list.addEventListener("change", (e) => {
+  if (e.target.id === "aiTopic") ai.titleTopic = e.target.value;
+  else if (e.target.id === "aiKind") ai.titleKind = e.target.value;
+});
+list.addEventListener("click", async (e) => {
+  const act = e.target.closest("[data-ai]");
+  const use = e.target.closest("[data-ai-use]");
+  const cap = e.target.closest("[data-ai-caption]");
+  if (act) {
+    const kind = act.dataset.ai;
+    if (kind === "reply") {
+      const g = data.reply.games[reply.game];
+      aiRun("reply", () => aiAsk(aiReplyPrompt(g)));
+    } else if (kind === "titles") aiRun("titles", aiTitles);
+    else if (kind === "insights") aiRun("insights", aiInsights);
+  } else if (use) {
+    reply.text = ai.results.reply.replies[Number(use.dataset.aiUse)];
+    render();
+    toast("Reply added. Edit it if you like, then Copy.");
+  } else if (cap) {
+    const m = montages.find((x) => String(x.id) === cap.dataset.aiCaption);
+    aiRun(`cap-${m.id}`, () => aiCaptions(m));
+  } else if (e.target.id === "aiKeySave") {
+    const value = document.getElementById("aiKeyInput").value.trim();
+    if (!value) return toast("Paste the key first");
+    localStorage.setItem(AI_KEY, value);
+    localStorage.removeItem(AI_MODEL_KEY);
+    try {
+      await aiModel();
+      toast("AI is ready ✓");
+    } catch (err) {
+      localStorage.removeItem(AI_KEY);
+      ai.errors.key = err.message;
+    }
+    render();
+  } else if (e.target.id === "aiKeyRemove") {
+    localStorage.removeItem(AI_KEY);
+    localStorage.removeItem(AI_MODEL_KEY);
+    render();
+  }
 });
 
 const REPLY_IDX_KEY = "rk-reply-idx";
@@ -857,6 +1090,7 @@ function renderReply() {
         <button class="btn" id="replyNextVideo">🔀 Different video</button>
       </div>` : ""}
     <div class="hint">Use links sparingly. X shows link replies to fewer people, and the same reply over and over can get flagged as spam.</div>
+    ${aiReplyHtml(g)}
     <textarea id="replyText" class="field" rows="4">${esc(reply.text)}</textarea>
     <div class="row">
       <button class="btn" id="replyShuffle">🔀 New suggestion</button>

@@ -81,3 +81,9 @@ textarea.field { resize:vertical; }
 .montage video { width:100%; max-height:520px; border-radius:10px; background:#000; }
 .section-title { margin:6px 2px 0; }
 .queued { border-top:1px solid #2a2a33; padding-top:8px; }
+.ai-box { display:grid; gap:8px; }
+.ai-out { border-top:1px solid #2a2a33; padding-top:8px; display:grid; gap:6px; font-size:15px; }
+.ai-out .row .btn { flex:0 0 auto; }
+.ai-box a { color:#fbbf24; }
+.ai-box ul { margin:0; padding-left:20px; display:grid; gap:4px; }
+h1 { white-space:nowrap; }
