@@ -669,7 +669,7 @@ list.addEventListener("input", (e) => {
 
 const AI_KEY = "rk-gemini-key";
 const AI_MODEL_KEY = "rk-gemini-model";
-const ai = { busy: {}, results: {}, errors: {}, titleTopic: "", titleKind: "short", titleIdea: "", replyPost: "", postUrl: "", post: null, postError: "", postLoading: false };
+const ai = { busy: {}, results: {}, errors: {}, titleTopic: "", titleKind: "short", titleIdea: "", customTopic: "", replyPost: "", postUrl: "", post: null, postError: "", postLoading: false };
 const AI_CHANNEL = `Channel: "RK | Mini Gaming" (handle @RoyceeKeanuu) on YouTube, TikTok, Instagram and X.
 Content: real gameplay (plus some real-life city footage like Dallas) edited with a tilt-shift effect, so everything looks like a tiny miniature model / diorama / toy world.
 Video titles usually start with "Mini <Game>" (e.g. "Mini ARC Raiders: The Queen [Full Battle]"). Main games: ARC Raiders, HumanitZ, Battlefield 6, GTA 6, Foxhole.
@@ -793,9 +793,10 @@ function aiReplyHtml(g) {
   return `
   <details class="stats ai-box" ${out.length || ai.busy.reply || ai.postUrl || ai.replyPost ? "open" : ""}>
     <summary>✨ Write replies with AI</summary>
-    <input id="aiPostUrl" class="field" type="url" inputmode="url" placeholder="Paste the X post link (in X: Share → Copy link)" value="${esc(ai.postUrl)}">
+    <div class="clearable"><input id="aiPostUrl" class="field" type="url" inputmode="url" placeholder="Paste the X post link (in X: Share → Copy link)" value="${esc(ai.postUrl)}">${ai.postUrl ? '<button class="clear-x" data-ai-clear="url" title="Clear link">✕</button>' : ""}</div>
     ${postPreviewHtml()}
-    <textarea id="aiPost" class="field" rows="2" placeholder="${ai.post ? "Optional notes, e.g. 'make it funny' or 'mention the Queen'" : "Or describe the post (e.g. 'Embark posted a new Matriarch trailer'), plus any notes"}">${esc(ai.replyPost)}</textarea>
+    <div class="clearable"><textarea id="aiPost" class="field" rows="2" placeholder="${ai.post ? "Optional notes, e.g. 'make it funny' or 'mention the Queen'" : "Or describe the post (e.g. 'Embark posted a new Matriarch trailer'), plus any notes"}">${esc(ai.replyPost)}</textarea>${ai.replyPost ? '<button class="clear-x top" data-ai-clear="notes" title="Clear description">✕</button>' : ""}</div>
+    ${ai.postUrl || ai.replyPost || out.length ? '<button class="btn done-btn small" data-ai-clear="all">Clear all (next post)</button>' : ""}
     <button class="btn track-btn" data-ai="reply" ${ai.busy.reply ? "disabled" : ""}>✨ Write 3 replies for ${esc(g.name)}</button>
     ${aiStatus("reply")}
     ${out.map((t, i) => `<div class="ai-out"><div>${esc(t)}</div><div class="row"><button class="btn small" data-ai-use="${i}">Use this</button><button class="btn small" data-copy="${esc(t)}">Copy</button></div></div>`).join("")}
@@ -818,17 +819,20 @@ Return {"replies": ["...", "...", "..."]}`;
 }
 
 async function aiTitles() {
-  const vids = lib.catalog.videos.filter((v) => topicOf(v) === ai.titleTopic);
+  const custom = ai.titleTopic === "__new__";
+  const topic = custom ? ai.customTopic.trim() : ai.titleTopic;
+  if (!topic) throw new Error("Type the game name first.");
+  const vids = custom ? lib.catalog.videos : lib.catalog.videos.filter((v) => topicOf(v) === topic);
   const top = [...vids].sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 12);
   const recent = [...vids].sort((a, b) => b.published.localeCompare(a.published)).slice(0, 8);
   const fmt = (v) => `- "${v.title}" (${v.kind}, ${v.views} views)`;
-  return aiAsk(`Suggest 8 YouTube ${ai.titleKind === "short" ? "Shorts" : "long video"} titles for my next Mini ${ai.titleTopic} upload.
+  return aiAsk(`Suggest 8 YouTube ${ai.titleKind === "short" ? "Shorts" : "long video"} titles for my next Mini ${topic} upload.
 What happens in it: """${ai.titleIdea.trim() || "not described, use my best titles as inspiration"}"""
-My best-performing ${ai.titleTopic} titles:
+${custom ? `This is a NEW game for my channel. My best-performing titles from other games, for style:` : `My best-performing ${topic} titles:`}
 ${top.map(fmt).join("\n")}
-My most recent ones:
+${custom ? "My most recent titles:" : "My most recent ones:"}
 ${recent.map(fmt).join("\n")}
-Rules: start with "Mini ${ai.titleTopic}", keep under 70 characters before hashtags, curiosity/emotion hooks like my top titles, at most 2 emojis, then 2-3 relevant hashtags including #tiltshift${ai.titleKind === "short" ? " and #shorts" : ""}.
+Rules: start with "Mini ${topic}", keep under 70 characters before hashtags, curiosity/emotion hooks like my top titles, at most 2 emojis, then 2-3 relevant hashtags including #tiltshift${ai.titleKind === "short" ? " and #shorts" : ""}.
 Return {"titles": [{"title": "...", "why": "short reason"}]}`);
 }
 
@@ -881,9 +885,10 @@ function aiTabHtml() {
   <section class="card body ai-box">
     <h2>📝 Title ideas</h2>
     <div class="row">
-      <select id="aiTopic" class="field grow">${topics.map((t) => `<option ${t === ai.titleTopic ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
+      <select id="aiTopic" class="field grow">${topics.map((t) => `<option ${t === ai.titleTopic ? "selected" : ""}>${esc(t)}</option>`).join("")}<option value="__new__" ${ai.titleTopic === "__new__" ? "selected" : ""}>✏️ New game (type it)</option></select>
       <select id="aiKind" class="field grow"><option value="short" ${ai.titleKind === "short" ? "selected" : ""}>Short</option><option value="video" ${ai.titleKind === "video" ? "selected" : ""}>Long video</option></select>
     </div>
+    ${ai.titleTopic === "__new__" ? `<input id="aiCustomTopic" class="field" placeholder="Game name, e.g. Arc Raiders 2" value="${esc(ai.customTopic)}">` : ""}
     <textarea id="aiIdea" class="field" rows="2" placeholder="What happens in the video? (optional)">${esc(ai.titleIdea)}</textarea>
     <button class="btn track-btn" data-ai="titles" ${ai.busy.titles ? "disabled" : ""}>✨ Suggest titles</button>
     ${aiStatus("titles")}
@@ -925,19 +930,42 @@ list.addEventListener("input", (e) => {
     }
   }
   else if (e.target.id === "aiIdea") ai.titleIdea = e.target.value;
+  else if (e.target.id === "aiCustomTopic") ai.customTopic = e.target.value;
 });
 list.addEventListener("change", (e) => {
-  if (e.target.id === "aiTopic") ai.titleTopic = e.target.value;
+  if (e.target.id === "aiTopic") {
+    ai.titleTopic = e.target.value;
+    render();
+  }
   else if (e.target.id === "aiKind") ai.titleKind = e.target.value;
 });
 list.addEventListener("click", async (e) => {
   const act = e.target.closest("[data-ai]");
   const use = e.target.closest("[data-ai-use]");
+  const clear = e.target.closest("[data-ai-clear]");
+  if (clear) {
+    const what = clear.dataset.aiClear;
+    if (what === "url" || what === "all") {
+      ai.postUrl = "";
+      ai.post = null;
+      ai.postError = "";
+      clearTimeout(ai.postTimer);
+    }
+    if (what === "notes" || what === "all") ai.replyPost = "";
+    if (what === "all") {
+      ai.results.reply = null;
+      ai.errors.reply = "";
+    }
+    render();
+    const focus = document.getElementById(what === "notes" ? "aiPost" : "aiPostUrl");
+    if (focus) focus.focus();
+    return;
+  }
   const cap = e.target.closest("[data-ai-caption]");
   if (act) {
     const kind = act.dataset.ai;
     if (kind === "reply") {
-      const g = data.reply.games[reply.game];
+      const g = replyGame();
       aiRun("reply", () => aiAsk(aiReplyPrompt(g)));
     } else if (kind === "titles") aiRun("titles", aiTitles);
     else if (kind === "insights") aiRun("insights", aiInsights);
@@ -970,7 +998,16 @@ list.addEventListener("click", async (e) => {
 
 const REPLY_IDX_KEY = "rk-reply-idx";
 const USED_KEY = "rk-reply-used";
-const reply = { game: 0, withLink: false, text: "", videoId: "" };
+const reply = { game: 0, withLink: false, text: "", videoId: "", customGame: "" };
+
+function replyGame() {
+  if (reply.game >= 0 && data.reply.games[reply.game]) return data.reply.games[reply.game];
+  return { name: reply.customGame.trim() || "this game", videos: [], searches: [], custom: true };
+}
+
+function customSearchUrl(name) {
+  return "https://x.com/search?" + new URLSearchParams({ q: `"${name}" min_faves:100 -filter:replies lang:en`, src: "typed_query", f: "live" }).toString();
+}
 const usedMap = () => JSON.parse(localStorage.getItem(USED_KEY) || "{}");
 const usedCount = (id) => usedMap()[id]?.count || 0;
 
@@ -1112,7 +1149,7 @@ function shortTitle(video, game) {
 
 function suggestReply(next) {
   const cfg = data.reply;
-  const g = cfg.games[reply.game];
+  const g = replyGame();
   const video = reply.withLink && currentVideo(g);
   const kind = video ? "link" : "no_link";
   const pool = cfg.templates[kind];
@@ -1132,7 +1169,7 @@ function renderReply() {
     list.innerHTML = '<p class="empty">No games set up for replies yet.</p>';
     return;
   }
-  const g = cfg.games[reply.game];
+  const g = replyGame();
   if (!reply.text) suggestReply(false);
   list.innerHTML = `
   <section class="card body">
@@ -1151,8 +1188,11 @@ function renderReply() {
     <h2>2 · Write your reply</h2>
     <p class="meta">Pick the game/topic, copy the reply and post it in X, then tap Track reply.</p>
     <label class="meta">Game / topic
-      <select id="replyGame" class="field">${cfg.games.map((x, i) => `<option value="${i}" ${i === reply.game ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
+      <select id="replyGame" class="field">${cfg.games.map((x, i) => `<option value="${i}" ${i === reply.game ? "selected" : ""}>${esc(x.name)}</option>`).join("")}<option value="-1" ${reply.game === -1 ? "selected" : ""}>✏️ New game (type it)</option></select>
     </label>
+    ${reply.game === -1 ? `
+      <input id="replyCustomGame" class="field" placeholder="Game name, e.g. Arc Raiders 2" value="${esc(reply.customGame)}">
+      <a id="replyCustomSearch" class="btn x" href="${reply.customGame.trim() ? esc(customSearchUrl(reply.customGame.trim())) : "#reply"}" target="_blank" rel="noopener">Find popular posts about it</a>` : ""}
     <label class="tag-toggle"><input type="checkbox" id="replyLink" ${reply.withLink && g.videos.length ? "checked" : ""} ${g.videos.length ? "" : "disabled"}>
       Include a link to one of my ${esc(g.name)} videos ${g.videos.length ? "" : '<span class="meta">(no videos found yet)</span>'}</label>
     ${reply.withLink && currentVideo(g) ? `
@@ -1175,28 +1215,37 @@ function renderReply() {
 
 list.addEventListener("input", (e) => {
   if (e.target.id === "replyText") reply.text = e.target.value;
+  else if (e.target.id === "replyCustomGame") {
+    reply.customGame = e.target.value;
+    suggestReply(false);
+    const name = reply.customGame.trim();
+    document.getElementById("replyText").value = reply.text;
+    document.getElementById("replyCustomSearch").href = name ? customSearchUrl(name) : "#reply";
+    const aiBtn = document.querySelector('[data-ai="reply"]');
+    if (aiBtn) aiBtn.textContent = `✨ Write 3 replies for ${name || "this game"}`;
+  }
 });
 list.addEventListener("change", (e) => {
   if (e.target.id === "replyGame") {
     reply.game = Number(e.target.value);
-    const g = data.reply.games[reply.game];
+    const g = replyGame();
     if (!g.videos.length) reply.withLink = false;
     chooseVideo(g, false);
     suggestReply(false);
     renderReply();
   } else if (e.target.id === "replyLink") {
     reply.withLink = e.target.checked;
-    if (reply.withLink && !currentVideo(data.reply.games[reply.game])) chooseVideo(data.reply.games[reply.game], false);
+    if (reply.withLink && !currentVideo(replyGame())) chooseVideo(replyGame(), false);
     suggestReply(false);
     renderReply();
   } else if (e.target.id === "replyVideo") {
-    swapVideo(data.reply.games[reply.game], e.target.value);
+    swapVideo(replyGame(), e.target.value);
     renderReply();
   }
 });
 list.addEventListener("click", (e) => {
   if (e.target.id === "replyNextVideo") {
-    const g = data.reply.games[reply.game];
+    const g = replyGame();
     const before = reply.videoId;
     chooseVideo(g, true);
     const next = reply.videoId;
@@ -1209,7 +1258,7 @@ list.addEventListener("click", (e) => {
   } else if (e.target.closest("[data-copy-reply]")) {
     copy(reply.text);
   } else if (e.target.id === "replyTrack") {
-    const g = data.reply.games[reply.game];
+    const g = replyGame();
     const v = currentVideo(g);
     const text = reply.text.trim();
     if (!text) return toast("Write a reply first");

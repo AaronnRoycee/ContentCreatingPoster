@@ -88,3 +88,7 @@ textarea.field { resize:vertical; }
 .ai-box ul { margin:0; padding-left:20px; display:grid; gap:4px; }
 h1 { white-space:nowrap; }
 .post-preview { background:#121217; border-left:3px solid #ff3355; border-radius:8px; padding:8px 10px; display:grid; gap:4px; font-size:14px; white-space:pre-wrap; word-break:break-word; }
+.clearable { position:relative; }
+.clearable .field { padding-right:44px; }
+.clear-x { position:absolute; right:8px; top:50%; transform:translateY(-50%); margin-top:2px; width:30px; height:30px; border-radius:50%; border:0; background:#33333d; color:#fff; font-size:14px; cursor:pointer; }
+.clear-x.top { top:12px; transform:none; }
