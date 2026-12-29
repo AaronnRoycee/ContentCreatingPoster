@@ -152,6 +152,43 @@ def badge_png(path, number, top):
     img.save(path)
 
 
+def clean_clip_title(video):
+    t = re.sub(r"#[\w-]+", "", video["title"])
+    t = "".join(c for c in t if ord(c) <= 0xFFFF and c not in "\u200d\ufe0f" and not 0x2300 <= ord(c) <= 0x2BFF)
+    t = re.sub(r"[\[(][^\])]*tilt[^\])]*[\])]", "", t, flags=re.IGNORECASE)
+    t = re.sub(rf"^\s*mini\s+{re.escape(topic_of(video))}\s*[:\-\u2013|]?\s*", "", t, flags=re.IGNORECASE)
+    t = re.sub(r"^\s*mini\s+[^:]{1,30}:\s*", "", t, flags=re.IGNORECASE)
+    t = re.sub(rf"^\s*{re.escape(topic_of(video))}\s*[:\-–|]\s*", "", t, flags=re.IGNORECASE)
+    t = re.sub(r"\s+", " ", t).strip(" -|:\u2013")
+    return t or None
+
+
+def clip_title_png(path, text):
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    font = fit_font(d, text, BOLD, 48, 40, (W - 160) * 2)
+    lines = wrap(d, text, font, W - 160)
+    line_h = int(font.size * 1.2)
+    y = LABEL_Y - 24 - line_h * len(lines)
+    for line in lines:
+        d.text(((W - d.textlength(line, font=font)) / 2, y), line, font=font, fill="white", stroke_width=5, stroke_fill=(0, 0, 0, 220))
+        y += line_h
+    img.save(path)
+
+
+def counter_png(path, index, total):
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    font = ImageFont.truetype(BOLD, 38)
+    text = f"{index}/{total}"
+    tw = d.textlength(text, font=font)
+    x0, y0, pw, ph = 36, 36, tw + 44, 64
+    d.rounded_rectangle([x0, y0, x0 + pw, y0 + ph], radius=ph / 2, fill=(15, 15, 18, 150))
+    asc, desc = font.getmetrics()
+    d.text((x0 + 22, y0 + (ph - asc - desc) / 2), text, font=font, fill=(255, 255, 255, 235))
+    img.save(path)
+
+
 def label_png(path, label):
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -225,11 +262,20 @@ def text_events(settings, videos, clip, work):
         png = work / f"text_label_{i}.png"
         label_png(png, f"Mini {topic_of(videos[i])}")
         events.append((png, starts[i], min(TEXT_SECONDS, nxt - starts[i])))
-    if settings["template"] == "top5":
-        for i in range(len(videos)):
+    for i, video in enumerate(videos):
+        text = clean_clip_title(video)
+        if text:
+            png = work / f"text_clip_{i}.png"
+            clip_title_png(png, text)
+            events.append((png, starts[i], min(TEXT_SECONDS, clip)))
+        if settings["template"] == "top5":
             png = work / f"text_badge_{i}.png"
             badge_png(png, 5 - i, title_bottom)
             events.append((png, starts[i], min(TEXT_SECONDS, clip)))
+        elif len(videos) > 1:
+            png = work / f"text_count_{i}.png"
+            counter_png(png, i + 1, len(videos))
+            events.append((png, starts[i], clip))
     return events
 
 

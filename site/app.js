@@ -701,7 +701,7 @@ function swapVideo(g, newId) {
   const old = currentVideo(g);
   reply.videoId = newId;
   const now = currentVideo(g);
-  if (old && now && reply.text.includes(old.link)) reply.text = reply.text.replace(old.link, now.link);
+  if (old && now && reply.text.includes(old.link) && !reply.text.includes(shortTitle(old, g.name))) reply.text = reply.text.replace(old.link, now.link);
   else suggestReply(false);
 }
 
@@ -786,15 +786,39 @@ function statsHtml(goal) {
     </details>`;
 }
 
+function pickTemplate(kind, pool) {
+  const key = `rk-reply-recent-${kind}`;
+  let recent = JSON.parse(localStorage.getItem(key) || "[]").filter((i) => i < pool.length);
+  let choices = pool.map((_, i) => i).filter((i) => !recent.includes(i));
+  if (!choices.length) choices = pool.map((_, i) => i);
+  const pick = choices[Math.floor(Math.random() * choices.length)];
+  recent = [...recent, pick].slice(-Math.max(1, Math.min(8, pool.length - 1)));
+  localStorage.setItem(key, JSON.stringify(recent));
+  return pick;
+}
+
+function shortTitle(video, game) {
+  return video.title
+    .replace(new RegExp(`^\\s*mini\\s+${game.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*[:\\-|]?\\s*`, "i"), "")
+    .replace(/[\[(][^\])]*tilt[^\])]*[\])]/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function suggestReply(next) {
   const cfg = data.reply;
   const g = cfg.games[reply.game];
   const video = reply.withLink && currentVideo(g);
-  const canLink = Boolean(video);
-  const pool = cfg.templates[canLink ? "link" : "no_link"];
-  let idx = Number(localStorage.getItem(REPLY_IDX_KEY) || 0);
-  if (next) localStorage.setItem(REPLY_IDX_KEY, String(++idx));
-  reply.text = pool[idx % pool.length].replaceAll("{game}", g.name).replaceAll("{link}", canLink ? video.link : "");
+  const kind = video ? "link" : "no_link";
+  const pool = cfg.templates[kind];
+  if (next || reply.tplKind !== kind || reply.tpl == null || reply.tpl >= pool.length) {
+    reply.tpl = pickTemplate(kind, pool);
+    reply.tplKind = kind;
+  }
+  reply.text = pool[reply.tpl]
+    .replaceAll("{game}", g.name)
+    .replaceAll("{title}", video ? shortTitle(video, g.name) : "")
+    .replaceAll("{link}", video ? video.link : "");
 }
 
 function renderReply() {

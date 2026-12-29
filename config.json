@@ -91,16 +91,38 @@
   "reply_daily_goal": 10,
   "reply_templates": {
     "no_link": [
-      "This would look unreal in tilt-shift 👀",
-      "Been making tilt-shift clips of {game} lately, it turns everything into a tiny model set 😄",
-      "{game} looks wild as a miniature too, the detail holds up",
-      "Saving this spot for my next tilt-shift clip 🎥",
-      "Love this. Shrinking {game} down to a toy diorama never gets old"
+      "I've been applying a tilt-shift effect to {game} so it looks like a tiny model world. This spot would look unreal shrunk down 👀",
+      "This would look amazing in tilt-shift. I turn {game} into miniature dioramas on my channel 🎥",
+      "Love this! I make Mini {game} videos where the gameplay is tilt-shifted so everything looks like toys 😄",
+      "The detail in {game} is wild. Even shrunk down with tilt-shift it still holds up 🔥",
+      "Saving this spot for my next Mini {game} clip. Tilt-shift makes these maps look like tiny models 🎮",
+      "Fun fact: blur the top and bottom, boost the colors, and {game} looks like a miniature set. That's what I do on Mini Gaming 👀",
+      "Every time I see {game} footage I want to shrink it into a tiny world. Tilt-shift hits different on this game",
+      "This is exactly the kind of scene I love turning into a tiny diorama with tilt-shift 🔍",
+      "{game} as a miniature model is my favorite thing to make. This view would be perfect 🤏",
+      "Big moments like this look even crazier when the whole map looks like a toy set. Tilt-shift {game} is so fun",
+      "Okay this is clean. I've been doing tilt-shift edits of {game} and moments like this are the best part",
+      "Imagine this as a tiny tabletop world. That's what Mini {game} is all about 😄",
+      "This needs a tilt-shift edit. {game} looks like a little model kit when you shrink it down",
+      "Been posting Mini {game} clips: real gameplay, tilt-shift effect, everything looks miniature. This would fit right in 🎬",
+      "The scale here is huge, which makes it even funnier when you shrink it down with tilt-shift 😂",
+      "Love seeing more {game} like this. I'm always hunting for spots to turn into miniature scenes"
     ],
     "link": [
-      "Did a tilt-shift take on {game} recently, looks like a tiny model world 👀 {link}",
-      "If you like {game}, here's how it looks in miniature 🎬 {link}",
-      "Made {game} look like a toy diorama 😄 {link}"
+      "I applied tilt-shift to {game} so it looks like a tiny model world. Check it out 👀 {link}",
+      "Made a Mini {game} video: real gameplay with a tilt-shift effect so it looks like a toy set 🎮 {link}",
+      "If you like {game}, here's what it looks like as a miniature diorama 🤏 {link}",
+      "Just posted \"{title}\". Tilt-shift {game} looks like a tabletop world 😄 {link}",
+      "This reminded me of my Mini {game} clip: same game, but shrunk down with tilt-shift 🔍 {link}",
+      "Tilt-shift makes {game} look like tiny toys. Here's one of my favorite clips 👇 {link}",
+      "I turn {game} gameplay into miniature worlds. This one's \"{title}\" 🎬 {link}",
+      "Ever seen {game} as a tiny model set? I tilt-shift the gameplay to get this look 👀 {link}",
+      "My Mini Gaming take on {game}: blurred edges, boosted colors, and it looks like a diorama 😄 {link}",
+      "Big {game} fan here. I made it look miniature with a tilt-shift effect. Check it out 🎥 {link}",
+      "Here's {game} if it was a toy set 🤏 tilt-shift edit: {link}",
+      "\"{title}\": I applied tilt-shift to {game} and it turned into a tiny world 🌍 {link}",
+      "Love {game}? I shrink it into miniature scenes on my channel. Here's a quick one 👇 {link}",
+      "Same game, tiny scale 😂 I tilt-shifted {game} for this one: {link}"
     ]
   },
   "media": {
